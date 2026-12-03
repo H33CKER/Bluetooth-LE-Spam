@@ -21,10 +21,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.automirrored.filled.List
+import io.github.neoruaa.glasmio.icons.SfIcon
+import io.github.neoruaa.glasmio.icons.SfSymbol
 import io.github.neoruaa.glasmio.ui.GlasmioMenu
 import io.github.neoruaa.glasmio.ui.GlasmioMenuItem
 import androidx.compose.material3.Icon
@@ -143,7 +142,7 @@ fun PhoneStatsScreen(
                             menuWidth = 210.dp,
                             anchor = { open ->
                                 GlasmioIconButton(onClick = open, size = 40.dp) {
-                                    Icon(imageVector = Icons.AutoMirrored.Filled.Sort, contentDescription = "Sort", modifier = Modifier.size(20.dp))
+                                    Icon(imageVector = Icons.AutoMirrored.Filled.List, contentDescription = "Sort", modifier = Modifier.size(20.dp))
                                 }
                             },
                         ) { backdrop, close ->
@@ -160,11 +159,11 @@ fun PhoneStatsScreen(
                             }
                         }
                         GlasmioIconButton(onClick = onClearClicked, size = 40.dp) {
-                            Icon(imageVector = Icons.Filled.Refresh, contentDescription = "Clear", modifier = Modifier.size(20.dp))
+                            SfIcon(symbol = SfSymbol.ArrowClockwise, contentDescription = "Clear", modifier = Modifier.size(20.dp))
                         }
                         GlasmioIconButton(onClick = onToggleClicked, size = 40.dp) {
-                            Icon(
-                                imageVector = if (isScanning) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                            SfIcon(
+                                symbol = if (isScanning) SfSymbol.PauseFilled else SfSymbol.PlayFilled,
                                 contentDescription = if (isScanning) "Stop" else "Scan",
                                 modifier = Modifier.size(20.dp),
                             )

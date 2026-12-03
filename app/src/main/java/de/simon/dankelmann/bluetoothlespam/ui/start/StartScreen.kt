@@ -26,11 +26,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import io.github.neoruaa.glasmio.icons.SfIcon
+import io.github.neoruaa.glasmio.icons.SfSymbol
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -342,16 +343,16 @@ fun StartScreen(
             .padding(
                 start = 16.dp,
                 end = 16.dp,
-                top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 4.dp,
+                top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 12.dp,
                 bottom = 12.dp + FloatingNavBarClearance,
             ),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(
             text = stringResource(R.string.bottom_nav_start),
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 4.dp),
+            style = MaterialTheme.typography.headlineLarge,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
         )
         if (allPermissionsGranted == false) {
             PermissionRationaleCard(onGrantPermissions = onGrantPermissions)
@@ -405,8 +406,8 @@ private fun PermissionRationaleCard(onGrantPermissions: () -> Unit) {
     AppGlassCard(containerColor = extendedColors.warning) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Filled.Warning,
+                SfIcon(
+                    symbol = SfSymbol.Warning,
                     contentDescription = null,
                     tint = extendedColors.onWarning,
                 )
@@ -497,7 +498,7 @@ private fun ExpandableSection(
         ) {
             Text(text = title, style = MaterialTheme.typography.titleSmall)
             Icon(
-                imageVector = Icons.Filled.ExpandMore,
+                imageVector = Icons.Filled.KeyboardArrowDown,
                 contentDescription = null,
                 modifier = Modifier.rotate(rotation),
             )
@@ -696,7 +697,7 @@ private fun StatusRow(
                 CircularProgressIndicator(color = onColor, strokeWidth = 2.5.dp, modifier = Modifier.size(20.dp))
             } else {
                 Icon(
-                    imageVector = if (status == RequirementStatus.Ready) Icons.Filled.CheckCircle else Icons.Filled.Cancel,
+                    imageVector = if (status == RequirementStatus.Ready) Icons.Filled.CheckCircle else Icons.Filled.Close,
                     contentDescription = null,
                     tint = accent,
                     modifier = Modifier.size(24.dp),

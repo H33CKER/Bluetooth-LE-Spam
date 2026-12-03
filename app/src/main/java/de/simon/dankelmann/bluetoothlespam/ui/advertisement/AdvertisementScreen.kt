@@ -18,9 +18,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import io.github.neoruaa.glasmio.icons.SfIcon
+import io.github.neoruaa.glasmio.icons.SfSymbol
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -217,8 +217,8 @@ private fun HeaderSection(
                     modifier = Modifier.weight(1f),
                 )
                 GlasmioIconButton(onClick = onPlayClicked) {
-                    Icon(
-                        imageVector = if (isAdvertising) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                    SfIcon(
+                        symbol = if (isAdvertising) SfSymbol.PauseFilled else SfSymbol.PlayFilled,
                         contentDescription = if (isAdvertising) "Stop advertising" else "Start advertising",
                     )
                 }
@@ -292,7 +292,7 @@ private fun GroupHeaderRow(
                 modifier = Modifier.weight(1f).padding(start = 4.dp),
             )
             Icon(
-                imageVector = Icons.Filled.ExpandMore,
+                imageVector = Icons.Filled.KeyboardArrowDown,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.rotate(rotation).padding(end = 8.dp),

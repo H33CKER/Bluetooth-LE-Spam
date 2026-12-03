@@ -19,8 +19,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Smartphone
+import androidx.compose.material.icons.filled.Check
 import de.simon.dankelmann.bluetoothlespam.ui.theme.AppGlassCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -94,14 +93,7 @@ private fun DeviceColorSwatch(isSelected: Boolean, onClick: () -> Unit) {
         isSelected = isSelected,
         onClick = onClick,
         centerContent = {
-            if (!isSelected) {
-                Icon(
-                    imageVector = Icons.Rounded.Smartphone,
-                    contentDescription = stringResource(R.string.theme_color_device),
-                    tint = colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
+
         },
     )
 }
@@ -164,7 +156,7 @@ private fun SwatchSurface(
                                 .background(selectedIndicatorColor, CircleShape),
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.Check,
+                                imageVector = Icons.Filled.Check,
                                 contentDescription = null,
                                 tint = onIndicatorColor,
                                 modifier = Modifier.align(Alignment.Center).size(14.dp),

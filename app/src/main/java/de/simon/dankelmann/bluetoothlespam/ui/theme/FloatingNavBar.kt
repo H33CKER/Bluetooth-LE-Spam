@@ -20,14 +20,13 @@ val SpecterTopAppBarClearance: Dp
 
 data class FloatingNavDestination(
     val route: String,
-    val iconRes: Int,
     val labelRes: Int,
 )
 
 val floatingNavDestinations = listOf(
-    FloatingNavDestination(SpecterDestinations.START, R.drawable.ic_info, R.string.bottom_nav_start),
-    FloatingNavDestination(SpecterDestinations.ADVERTISEMENT_COLLECTION, R.drawable.bluetooth_searching, R.string.bottom_nav_advertise),
-    FloatingNavDestination(SpecterDestinations.SPAM_DETECTOR, R.drawable.ic_location_searching, R.string.bottom_nav_detect),
-    FloatingNavDestination(SpecterDestinations.PHONE_STATS, R.drawable.bluetooth, R.string.bottom_nav_phone_stats),
-    FloatingNavDestination(SpecterDestinations.PREFERENCES, R.drawable.settings, R.string.menu_preferences),
+    FloatingNavDestination(SpecterDestinations.START, R.string.bottom_nav_start),
+    FloatingNavDestination(SpecterDestinations.ADVERTISEMENT_COLLECTION, R.string.bottom_nav_advertise),
+    FloatingNavDestination(SpecterDestinations.SPAM_DETECTOR, R.string.bottom_nav_detect),
+    FloatingNavDestination(SpecterDestinations.PHONE_STATS, R.string.bottom_nav_phone_stats),
+    FloatingNavDestination(SpecterDestinations.PREFERENCES, R.string.menu_preferences),
 )

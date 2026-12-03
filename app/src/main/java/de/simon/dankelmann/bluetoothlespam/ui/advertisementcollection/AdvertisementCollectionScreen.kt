@@ -17,9 +17,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
+import io.github.neoruaa.glasmio.ui.GlasmioIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -53,15 +52,10 @@ fun AdvertisementCollectionScreen(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = onAddClicked,
-                shape = RoundedCornerShape(18.dp),
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 0.dp, pressedElevation = 1.dp),
-                modifier = Modifier.padding(bottom = FloatingNavBarClearance),
-            ) {
-                Icon(imageVector = Icons.Filled.Add, contentDescription = "Add group")
+            Box(modifier = Modifier.padding(bottom = FloatingNavBarClearance)) {
+                GlasmioIconButton(onClick = onAddClicked, size = 56.dp) {
+                    Icon(imageVector = Icons.Filled.Add, contentDescription = "Add group")
+                }
             }
         },
     ) { innerPadding ->

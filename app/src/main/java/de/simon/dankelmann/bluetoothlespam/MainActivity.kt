@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -24,8 +25,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -85,6 +84,7 @@ import io.github.neoruaa.glasmio.ui.GlasmioIconButton
 import io.github.neoruaa.glasmio.ui.GlasmioNavigationBar
 import io.github.neoruaa.glasmio.ui.GlasmioTabItem
 import io.github.neoruaa.glasmio.ui.GlasmioTopBar
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
@@ -120,41 +120,42 @@ class MainActivity : AppCompatActivity() {
 
         super.onCreate(savedInstanceState)
 
-        // Initialize log file
-        LogFileManager.getInstance(applicationContext).initializeLogFile(this)
-
         // needs to be before setContent
         enableEdgeToEdge()
 
         // Initialize AppContext, Activity, Advertisement Service and QueHandler
         AppContext.setContext(applicationContext)
 
-        // Listen to Preference changes
-        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
         seedColorArgb = ThemeManager.getInstance().getSeedColor(this)
         pendingDeepLinkDestination = intent?.getStringExtra(EXTRA_DESTINATION)
 
-        sharedPreferenceChangedListener =
-            OnSharedPreferenceChangeListener { sharedPreferences, key ->
-                run {
-                    val app = (applicationContext as BleSpamApplication)
-                    var legacyAdvertisingKey =
-                        resources.getString(R.string.preference_key_use_legacy_advertising)
-                    if (key == legacyAdvertisingKey) {
-                        app.setupAdvertisementService()
-                    }
+        // Defer non-critical startup work to avoid blocking the first frame.
+        lifecycleScope.launch(Dispatchers.IO) {
+            LogFileManager.getInstance(applicationContext).initializeLogFile(this@MainActivity)
 
-                    var intervalKey =
-                        resources.getString(R.string.preference_key_interval_advertising_queue_handler)
-                    if (key == intervalKey) {
-                        val newInterval = QueueHandlerHelpers.getInterval(this)
-                        Log.d(_logTag, "Setting new Interval: $newInterval")
-                        app.queueHandler.setInterval(newInterval)
+            sharedPreferenceChangedListener =
+                OnSharedPreferenceChangeListener { sharedPreferences, key ->
+                    run {
+                        val app = (applicationContext as BleSpamApplication)
+                        var legacyAdvertisingKey =
+                            resources.getString(R.string.preference_key_use_legacy_advertising)
+                        if (key == legacyAdvertisingKey) {
+                            app.setupAdvertisementService()
+                        }
+
+                        var intervalKey =
+                            resources.getString(R.string.preference_key_interval_advertising_queue_handler)
+                        if (key == intervalKey) {
+                            val newInterval = QueueHandlerHelpers.getInterval(this@MainActivity)
+                            Log.d(_logTag, "Setting new Interval: $newInterval")
+                            app.queueHandler.setInterval(newInterval)
+                        }
                     }
                 }
-            }
 
-        prefs.registerOnSharedPreferenceChangeListener(sharedPreferenceChangedListener)
+            PreferenceManager.getDefaultSharedPreferences(this@MainActivity)
+                .registerOnSharedPreferenceChangeListener(sharedPreferenceChangedListener)
+        }
 
         // Seed color lives in DataStore, not SharedPreferences — recreate() re-runs
         // onCreate top to bottom, which re-reads the seed color for both the classic-View
@@ -284,19 +285,35 @@ class MainActivity : AppCompatActivity() {
                     }
 
                     if (isTopLevel) {
-                        val navItems = remember {
+                        val navSymbols = remember {
                             floatingNavDestinations.map { dest ->
+                                when (dest.route) {
+                                    SpecterDestinations.START -> SfSymbol.House
+                                    SpecterDestinations.ADVERTISEMENT_COLLECTION -> SfSymbol.RadioWaves
+                                    SpecterDestinations.SPAM_DETECTOR -> SfSymbol.Search
+                                    SpecterDestinations.PHONE_STATS -> SfSymbol.Safari
+                                    SpecterDestinations.PREFERENCES -> SfSymbol.Gearshape
+                                    else -> SfSymbol.House
+                                }
+                            }
+                        }
+                        var navIconsReady by remember { mutableStateOf(false) }
+                        LaunchedEffect(Unit) {
+                            kotlinx.coroutines.delay(150)
+                            navIconsReady = true
+                        }
+                        // Warm SF symbol glyphs offscreen so the visible nav bar doesn't flash fallback icons.
+                        Box(modifier = Modifier.size(0.dp)) {
+                            navSymbols.forEach { symbol ->
+                                SfIcon(symbol, contentDescription = null)
+                            }
+                        }
+                        val navItems = remember(navSymbols) {
+                            floatingNavDestinations.mapIndexed { index, dest ->
                                 GlasmioTabItem(
                                     key = dest.route,
                                     label = getString(dest.labelRes),
-                                    symbol = when (dest.route) {
-                                        SpecterDestinations.START -> SfSymbol.House
-                                        SpecterDestinations.ADVERTISEMENT_COLLECTION -> SfSymbol.RadioWaves
-                                        SpecterDestinations.SPAM_DETECTOR -> SfSymbol.Search
-                                        SpecterDestinations.PHONE_STATS -> SfSymbol.Safari
-                                        SpecterDestinations.PREFERENCES -> SfSymbol.Gearshape
-                                        else -> SfSymbol.House
-                                    },
+                                    symbol = navSymbols[index],
                                     contentDescription = getString(dest.labelRes),
                                 )
                             }
@@ -317,7 +334,8 @@ class MainActivity : AppCompatActivity() {
                                 .align(Alignment.BottomCenter)
                                 .padding(horizontal = 20.dp)
                                 .padding(bottom = 8.dp)
-                                .navigationBarsPadding(),
+                                .navigationBarsPadding()
+                                .graphicsLayer { alpha = if (navIconsReady) 1f else 0f },
                             backdrop = LocalGlassBackdrop.current,
                         )
                     }

@@ -15,10 +15,9 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
+import io.github.neoruaa.glasmio.icons.SfIcon
+import io.github.neoruaa.glasmio.icons.SfSymbol
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -151,8 +150,8 @@ private fun HeaderCard(isDetecting: Boolean, onToggleClicked: () -> Unit) {
                 )
             }
             GlasmioIconButton(onClick = onToggleClicked) {
-                Icon(
-                    imageVector = if (isDetecting) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                SfIcon(
+                    symbol = if (isDetecting) SfSymbol.PauseFilled else SfSymbol.PlayFilled,
                     contentDescription = if (isDetecting) "Stop scanning" else "Start scanning",
                 )
             }
