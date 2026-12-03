@@ -9,7 +9,9 @@ enum class AdvertisementTarget {
     ADVERTISEMENT_TARGET_IOS,
     ADVERTISEMENT_TARGET_WINDOWS,
     ADVERTISEMENT_TARGET_SAMSUNG,
-    ADVERTISEMENT_TARGET_LOVESPOUSE
+    ADVERTISEMENT_TARGET_LOVESPOUSE,
+    ADVERTISEMENT_TARGET_YANDEX,
+    ADVERTISEMENT_TARGET_XIAOMI
 }
 
 fun AdvertisementTarget.getDrawableId(): Int {
@@ -21,5 +23,7 @@ fun AdvertisementTarget.getDrawableId(): Int {
         AdvertisementTarget.ADVERTISEMENT_TARGET_WINDOWS -> R.drawable.microsoft
         AdvertisementTarget.ADVERTISEMENT_TARGET_KITCHEN_SINK -> R.drawable.shuffle
         AdvertisementTarget.ADVERTISEMENT_TARGET_LOVESPOUSE -> R.drawable.heart
+        AdvertisementTarget.ADVERTISEMENT_TARGET_YANDEX -> R.drawable.ic_yandex
+        AdvertisementTarget.ADVERTISEMENT_TARGET_XIAOMI -> R.drawable.ic_xiaomi
     }
 }

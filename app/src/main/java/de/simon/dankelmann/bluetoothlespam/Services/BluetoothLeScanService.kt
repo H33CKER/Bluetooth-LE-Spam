@@ -15,6 +15,7 @@ import de.simon.dankelmann.bluetoothlespam.Helpers.BluetoothHelpers.Companion.bl
 import de.simon.dankelmann.bluetoothlespam.Helpers.BluetoothLeDeviceClassificationHelper
 import de.simon.dankelmann.bluetoothlespam.Interfaces.Callbacks.IBluetoothLeScanCallback
 import de.simon.dankelmann.bluetoothlespam.Interfaces.Services.IBluetoothLeScanService
+import de.simon.dankelmann.bluetoothlespam.Interfaces.Services.ScanConsumers
 import de.simon.dankelmann.bluetoothlespam.Models.BluetoothLeScanResult
 import de.simon.dankelmann.bluetoothlespam.Models.FlipperDeviceScanResult
 import de.simon.dankelmann.bluetoothlespam.Models.SpamPackageScanResult
@@ -30,14 +31,15 @@ class BluetoothLeScanService(
     private var _bluetoothAdapter:BluetoothAdapter? = null
     private var _bluetoothLeScanner:BluetoothLeScanner? = null
     private var _scanning = false
+    private val _activeConsumers = mutableSetOf<String>()
     private var _bluetoothLeScanServiceCallbacks:MutableList<IBluetoothLeScanCallback> = mutableListOf()
     private var _flipperDevicesList = mutableListOf<FlipperDeviceScanResult>()
     private var _spamPackageScanResultList = mutableListOf<SpamPackageScanResult>()
 
     private val _millis_housekeeping_flipper_devices:Long = 1000
     private val _millis_housekeeping_spam_packages:Long = 1000
-    private val _millis_spam_package_lifetime = 5000
-    private val _millis_flipper_device_lifetime = 5000
+    private val _millis_spam_package_lifetime = 1000
+    private val _millis_flipper_device_lifetime = 1000
 
     init {
         _bluetoothAdapter = context.bluetoothAdapter()
@@ -151,28 +153,50 @@ class BluetoothLeScanService(
         return _scanning
     }
 
-    override fun startScanning(){
+    override fun hasConsumer(consumer: String): Boolean = _activeConsumers.contains(consumer)
+
+    private fun isSpamDetectionActive(): Boolean = _activeConsumers.contains(ScanConsumers.SPAM_DETECTOR)
+
+    override fun startScanning() {
+        startScanning(ScanConsumers.SPAM_DETECTOR)
+    }
+
+    override fun stopScanning() {
+        stopScanning(ScanConsumers.SPAM_DETECTOR)
+    }
+
+    override fun startScanning(consumer: String) {
+        _activeConsumers.add(consumer)
+        if (_scanning) return
         if (PermissionCheck.checkPermission(Manifest.permission.BLUETOOTH_SCAN, context)) {
             if (_bluetoothLeScanner != null) {
-                // SET THE FILTERS AND SETTINGS
-                val filterList:List<ScanFilter> = mutableListOf(ScanFilter.Builder().build())
-
+                val filterList: List<ScanFilter> = mutableListOf(ScanFilter.Builder().build())
                 val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
                 _bluetoothLeScanner!!.startScan(filterList, settings, this)
-
-                Log.d(_logTag, "Started BLE Scan")
+                Log.d(_logTag, "Started BLE Scan (consumers=$_activeConsumers)")
                 _scanning = true
             }
         }
     }
 
-    override fun stopScanning() {
+    override fun stopScanning(consumer: String) {
+        _activeConsumers.remove(consumer)
+        if (consumer == ScanConsumers.SPAM_DETECTOR) {
+            _flipperDevicesList.clear()
+            _spamPackageScanResultList.clear()
+        }
+        if (_activeConsumers.isNotEmpty()) {
+            Log.d(_logTag, "Removed scan consumer $consumer, remaining=$_activeConsumers")
+            return
+        }
         if (PermissionCheck.checkPermission(Manifest.permission.BLUETOOTH_SCAN, context)) {
             if (_bluetoothLeScanner != null) {
                 _bluetoothLeScanner!!.stopScan(this)
                 Log.d(_logTag, "Stopped BLE Scan")
                 _scanning = false
             }
+        } else {
+            _scanning = false
         }
     }
 
@@ -188,16 +212,29 @@ class BluetoothLeScanService(
         if(result != null){
             val bluetoothLeScanResult = BluetoothLeScanResult.parseFromScanResult(context, result)
 
-            // Check if its a Flipper
-            if(BluetoothLeDeviceClassificationHelper.isFlipperDevice(bluetoothLeScanResult)){
-                val flipperDeviceScanResult = FlipperDeviceScanResult.parseFromBluetoothLeScanResult(bluetoothLeScanResult)
-                addFlipperDeviceToList(flipperDeviceScanResult)
+            if (isSpamDetectionActive()) {
+                // Check if its a Flipper
+                if(BluetoothLeDeviceClassificationHelper.isFlipperDevice(bluetoothLeScanResult)){
+                    val flipperDeviceScanResult = FlipperDeviceScanResult.parseFromBluetoothLeScanResult(bluetoothLeScanResult)
+                    addFlipperDeviceToList(flipperDeviceScanResult)
+                }
+
+                //Check if its Spam
+                if(BluetoothLeDeviceClassificationHelper.isSpamPackage(bluetoothLeScanResult)){
+                    val spamPackageScanResult = SpamPackageScanResult.parseFromBluetoothLeScanResult(bluetoothLeScanResult)
+                    addSpamPackageScanResultToList(spamPackageScanResult)
+                }
             }
 
-            //Check if its Spam
-            if(BluetoothLeDeviceClassificationHelper.isSpamPackage(bluetoothLeScanResult)){
-                val spamPackageScanResult = SpamPackageScanResult.parseFromBluetoothLeScanResult(bluetoothLeScanResult)
-                addSpamPackageScanResultToList(spamPackageScanResult)
+            // Apple Continuity "Nearby Info": say coarse device state if present
+            bluetoothLeScanResult.appleNearbyInfo?.let { apple ->
+                Log.d(
+                    _logTag,
+                    "Apple Nearby ${bluetoothLeScanResult.address}: state='${apple.state}' " +
+                        "(homeScreen=${apple.isOnHomeScreen}, lockScreen=${apple.isOnLockScreen}, " +
+                        "screenOff=${apple.isScreenOff}, incomingCall=${apple.isIncomingCall}, " +
+                        "outgoingCall=${apple.isOutgoingCall}, known=${apple.isKnownState})"
+                )
             }
 
             _bluetoothLeScanServiceCallbacks.forEach { callback ->

@@ -18,13 +18,13 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import de.simon.dankelmann.bluetoothlespam.BleSpamApplication
 import de.simon.dankelmann.bluetoothlespam.Interfaces.Callbacks.IBluetoothLeScanCallback
+import de.simon.dankelmann.bluetoothlespam.Interfaces.Services.ScanConsumers
 import de.simon.dankelmann.bluetoothlespam.Models.FlipperDeviceScanResult
 import de.simon.dankelmann.bluetoothlespam.Models.SpamPackageScanResult
 import de.simon.dankelmann.bluetoothlespam.Services.BluetoothLeScanForegroundService
 
 private const val LOG_TAG = "SpamDetectorRoute"
 
-/** Route entry point (plan §6 step 4) — owns the business logic `SpamDetectorFragment` used to own. */
 @Composable
 fun SpamDetectorRoute() {
     val context = LocalContext.current
@@ -63,7 +63,7 @@ fun SpamDetectorRoute() {
             when (event) {
                 Lifecycle.Event.ON_RESUME -> {
                     scanService.addBluetoothLeScanServiceCallback(callback)
-                    viewModel.isDetecting.value = scanService.isScanning()
+                    viewModel.isDetecting.value = scanService.hasConsumer(ScanConsumers.SPAM_DETECTOR)
                     updateFlipperDevicesListView(context, flipperDevices)
                     updateSpamPackageListView(context, spamPackages)
                 }
@@ -87,7 +87,10 @@ fun SpamDetectorRoute() {
 
 private fun updateFlipperDevicesListView(context: Context, flipperDevices: SnapshotStateList<FlipperDeviceScanResult>) {
     val scanService = (context.applicationContext as BleSpamApplication).scanService
-    scanService.getFlipperDevicesList().forEach { newFlipperDevice ->
+    val serviceList = scanService.getFlipperDevicesList()
+    val activeAddresses = serviceList.map { it.address }.toSet()
+    flipperDevices.removeAll { it.address !in activeAddresses }
+    serviceList.forEach { newFlipperDevice ->
         val oldIndex = flipperDevices.indexOfFirst { it.address == newFlipperDevice.address }
         if (oldIndex != -1) {
             flipperDevices[oldIndex] = newFlipperDevice
@@ -99,7 +102,10 @@ private fun updateFlipperDevicesListView(context: Context, flipperDevices: Snaps
 
 private fun updateSpamPackageListView(context: Context, spamPackages: SnapshotStateList<SpamPackageScanResult>) {
     val scanService = (context.applicationContext as BleSpamApplication).scanService
-    scanService.getSpamPackageScanResultList().forEach { newSpamPackage ->
+    val serviceList = scanService.getSpamPackageScanResultList()
+    val activeAddresses = serviceList.map { it.address }.toSet()
+    spamPackages.removeAll { it.address !in activeAddresses }
+    serviceList.forEach { newSpamPackage ->
         val oldIndex = spamPackages.indexOfFirst { it.address == newSpamPackage.address }
         if (oldIndex != -1) {
             spamPackages[oldIndex] = newSpamPackage
@@ -110,12 +116,13 @@ private fun updateSpamPackageListView(context: Context, spamPackages: SnapshotSt
 }
 
 private fun onToggleButtonClicked(context: Context, viewModel: SpamDetectorViewModel) {
-    if (viewModel.isDetecting.value == true) {
-        BluetoothLeScanForegroundService.stopService(context)
+    val scanService = (context.applicationContext as BleSpamApplication).scanService
+    if (scanService.hasConsumer(ScanConsumers.SPAM_DETECTOR)) {
+        BluetoothLeScanForegroundService.stopService(context, ScanConsumers.SPAM_DETECTOR)
         Log.d(LOG_TAG, "Should Stop")
         viewModel.isDetecting.value = false
     } else {
-        BluetoothLeScanForegroundService.startService(context)
+        BluetoothLeScanForegroundService.startService(context, ScanConsumers.SPAM_DETECTOR)
         viewModel.isDetecting.value = true
     }
 }

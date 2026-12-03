@@ -39,6 +39,8 @@ class AdvertisementSetQueueHandler(
 
     private var _logTag = "AdvertisementSetQueueHandler"
 
+    private val _appContext: Context = context.applicationContext
+
     private var _advertisementService: IAdvertisementService = adService
 
     private var _advertisementQueueMode: AdvertisementQueueMode = AdvertisementQueueMode.ADVERTISEMENT_QUEUE_MODE_LINEAR
@@ -202,6 +204,7 @@ class AdvertisementSetQueueHandler(
 
     fun deactivate(context: Context, stopService: Boolean = false) {
         _active = false
+        _currentAdvertisementSet = null
 
         _advertisementService.stopAdvertisement()
 
@@ -220,24 +223,29 @@ class AdvertisementSetQueueHandler(
     }
 
     private fun advertiseNextAdvertisementSet() {
+        if (!_active) return
+
         selectNextAdvertisementSet()
 
         val nextSet = _currentAdvertisementSet
         if (nextSet == null) {
-            Log.e(_logTag, "Current Advertisement Set is null.")
+            // Everything was unchecked while advertising. Stop instead of retrying forever
+            // (previously this bounced between onAdvertisementSucceeded and
+            // advertiseNextAdvertisementSet until the stack overflowed).
+            Log.d(_logTag, "No checked advertisement sets left, stopping.")
+            Toast.makeText(_appContext, R.string.toast_no_items_selected, Toast.LENGTH_SHORT).show()
+            deactivate(_appContext, stopService = true)
             return
         }
 
-        if (_active) {
-            // Only advertise if the set is checked
-            if (nextSet.isChecked) {
-                val preparedSet = prepareAdvertisementSet(nextSet)
-                _advertisementService.startAdvertisement(preparedSet)
-            } else {
-                // If the set is not checked, immediately move to the next one
-                Log.d(_logTag, "Skipping unchecked advertisement set: ${nextSet.title}")
-                onAdvertisementSucceeded()
-            }
+        if (nextSet.isChecked) {
+            val preparedSet = prepareAdvertisementSet(nextSet)
+            _advertisementService.startAdvertisement(preparedSet)
+        } else {
+            // Should not happen (selectNextAdvertisementSet only returns checked sets), but
+            // stop rather than recurse so a stale selection can never spin the queue.
+            Log.d(_logTag, "Selected advertisement set is not checked, stopping: ${nextSet.title}")
+            deactivate(_appContext, stopService = true)
         }
     }
 
@@ -262,16 +270,37 @@ class AdvertisementSetQueueHandler(
     private fun selectNextAdvertisementSet() {
         // Explicit returns are used for clarity
 
+        // Nothing selected: clear the current set so the queue stops instead of advertising
+        // a stale (now unchecked) entry.
+        if (!hasCheckedItems()) {
+            _currentAdvertisementSet = null
+            return
+        }
+
         when (_advertisementQueueMode) {
             AdvertisementQueueMode.ADVERTISEMENT_QUEUE_MODE_LINEAR -> {
+                val lists = _advertisementSetCollection.advertisementSetLists
+                if (lists.isEmpty()) {
+                    _currentAdvertisementSet = null
+                    return
+                }
+
                 // If no AdvertisementSet is currently selected, make sure to start at the beginning
                 if (_currentAdvertisementSet == null) {
                     _currentAdvertisementSetListIndex = 0
                     _currentAdvertisementSetIndex = 0
                 }
 
-                val selectedList =
-                    _advertisementSetCollection.advertisementSetLists[_currentAdvertisementSetListIndex]
+                // The collection can change (or be cleared) while advertising is running.
+                if (_currentAdvertisementSetListIndex !in lists.indices) {
+                    _currentAdvertisementSetListIndex = 0
+                    _currentAdvertisementSetIndex = -1
+                }
+
+                val selectedList = lists[_currentAdvertisementSetListIndex]
+                if (_currentAdvertisementSetIndex !in selectedList.advertisementSets.indices) {
+                    _currentAdvertisementSetIndex = -1
+                }
                 Log.d(
                     _logTag,
                     "List: ${selectedList.title}, SETS: ${selectedList.advertisementSets.count()}, CurrentIndex: $_currentAdvertisementSetIndex"
@@ -290,12 +319,12 @@ class AdvertisementSetQueueHandler(
                 // If we didn't find a checked item in the current list, move to the next list
                 // Find the next list with checked items
                 val startListIndex = _currentAdvertisementSetListIndex
-                val numberOfLists = _advertisementSetCollection.advertisementSetLists.size
+                val numberOfLists = lists.size
 
                 // Loop through lists starting from the next one
                 for (listOffset in 1..numberOfLists) {
                     val listIndex = (startListIndex + listOffset) % numberOfLists
-                    val list = _advertisementSetCollection.advertisementSetLists[listIndex]
+                    val list = lists[listIndex]
 
                     // Find the first checked item in this list
                     val firstCheckedIndex = list.advertisementSets.indexOfFirst { it.isChecked }
@@ -307,7 +336,8 @@ class AdvertisementSetQueueHandler(
                     }
                 }
 
-                // No checked set found in any list
+                // No checked set found in any list (e.g. unchecked concurrently).
+                _currentAdvertisementSet = null
                 return
             }
 
@@ -332,7 +362,8 @@ class AdvertisementSetQueueHandler(
                     _currentAdvertisementSetIndex = selected.second
                     _currentAdvertisementSet = selected.third
                 } else {
-                    // If no checked items, do nothing
+                    // If no checked items, clear the stale selection so the queue stops.
+                    _currentAdvertisementSet = null
                 }
             }
         }

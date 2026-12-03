@@ -21,6 +21,7 @@ import de.simon.dankelmann.bluetoothlespam.BleSpamApplication
 import de.simon.dankelmann.bluetoothlespam.Enums.stringRes
 import de.simon.dankelmann.bluetoothlespam.Interfaces.Callbacks.IBluetoothLeScanCallback
 import de.simon.dankelmann.bluetoothlespam.Interfaces.Services.IBluetoothLeScanService
+import de.simon.dankelmann.bluetoothlespam.Interfaces.Services.ScanConsumers
 import de.simon.dankelmann.bluetoothlespam.MainActivity
 import de.simon.dankelmann.bluetoothlespam.Models.FlipperDeviceScanResult
 import de.simon.dankelmann.bluetoothlespam.Models.SpamPackageScanResult
@@ -38,24 +39,32 @@ class BluetoothLeScanForegroundService: IBluetoothLeScanCallback, Service() {
     private var notifyOnNewSpam = true
     private var notifyOnNewFlipper = true
 
+    private val activeConsumers = mutableSetOf<String>()
+
     companion object {
         private val _logTag = "AdvertisementScanForegroundService"
         private const val REQUEST_CODE_OPEN_APP = 1002
+        private const val EXTRA_CONSUMER = "scan_consumer"
+        private const val ACTION_STOP_CONSUMER = "de.simon.dankelmann.bluetoothlespam.action.STOP_SCAN_CONSUMER"
 
-        fun startService(context: Context) {
-            val startIntent = Intent(context, BluetoothLeScanForegroundService::class.java)
+        fun startService(context: Context, consumer: String = ScanConsumers.SPAM_DETECTOR) {
+            val startIntent = Intent(context, BluetoothLeScanForegroundService::class.java).apply {
+                putExtra(EXTRA_CONSUMER, consumer)
+            }
             ContextCompat.startForegroundService(context, startIntent)
         }
 
-        fun stopService(context: Context) {
-            val stopIntent = Intent(context, BluetoothLeScanForegroundService::class.java)
-            context.stopService(stopIntent)
+        fun stopService(context: Context, consumer: String = ScanConsumers.SPAM_DETECTOR) {
+            val stopIntent = Intent(context, BluetoothLeScanForegroundService::class.java).apply {
+                action = ACTION_STOP_CONSUMER
+                putExtra(EXTRA_CONSUMER, consumer)
+            }
+            ContextCompat.startForegroundService(context, stopIntent)
         }
     }
 
     override fun onCreate() {
         super.onCreate()
-
         createNotificationChannel()
         startForeground(
             2,
@@ -68,11 +77,26 @@ class BluetoothLeScanForegroundService: IBluetoothLeScanCallback, Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        Log.d(_logTag, "Started BLE Scan Foreground Service")
-
+        val consumer = intent?.getStringExtra(EXTRA_CONSUMER) ?: ScanConsumers.SPAM_DETECTOR
         val scanService = (applicationContext as BleSpamApplication).scanService
+
+        if (intent?.action == ACTION_STOP_CONSUMER) {
+            activeConsumers.remove(consumer)
+            scanService.stopScanning(consumer)
+            if (activeConsumers.isEmpty()) {
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                stopSelf()
+                return START_NOT_STICKY
+            }
+            updateForegroundNotification()
+            return START_STICKY
+        }
+
+        Log.d(_logTag, "Started BLE Scan Foreground Service consumer=$consumer")
+        activeConsumers.add(consumer)
         scanService.addBluetoothLeScanServiceCallback(this)
-        scanService.startScanning()
+        scanService.startScanning(consumer)
+        updateForegroundNotification()
 
         return START_STICKY
     }
@@ -91,8 +115,18 @@ class BluetoothLeScanForegroundService: IBluetoothLeScanCallback, Service() {
         super.onDestroy()
 
         val scanService = (applicationContext as BleSpamApplication).scanService
-        scanService.stopScanning()
+        activeConsumers.toList().forEach { scanService.stopScanning(it) }
+        activeConsumers.clear()
         scanService.removeBluetoothLeScanServiceCallback(this)
+    }
+
+    private fun updateForegroundNotification() {
+        val spamActive = activeConsumers.contains(ScanConsumers.SPAM_DETECTOR)
+        val title = if (spamActive) getString(R.string.spam_detecting_title) else "Nearby Scanning"
+        val text = if (spamActive) getString(R.string.spam_detecting_text) else "Scanning for nearby devices"
+        val notification = createNotification(title, text, true)
+        val notificationManager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        notificationManager.notify(2, notification)
     }
 
     private fun createNotificationChannel() {
@@ -112,9 +146,14 @@ class BluetoothLeScanForegroundService: IBluetoothLeScanCallback, Service() {
         alertOnlyOnce: Boolean
     ): Notification {
 
+        val destination = if (activeConsumers.contains(ScanConsumers.SPAM_DETECTOR)) {
+            SpecterDestinations.SPAM_DETECTOR
+        } else {
+            SpecterDestinations.PHONE_STATS
+        }
         val targetIntent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            putExtra(MainActivity.EXTRA_DESTINATION, SpecterDestinations.SPAM_DETECTOR)
+            putExtra(MainActivity.EXTRA_DESTINATION, destination)
         }
         // requestCode distinct from AdvertisementForegroundService's — PendingIntent equality
         // ignores extras, so a shared requestCode would let one service's notification tap
@@ -165,6 +204,7 @@ class BluetoothLeScanForegroundService: IBluetoothLeScanCallback, Service() {
     }
 
     override fun onFlipperDeviceDetected(flipperDeviceScanResult: FlipperDeviceScanResult, alreadyKnown: Boolean) {
+        if (!activeConsumers.contains(ScanConsumers.SPAM_DETECTOR)) return
         if(!alreadyKnown || notifyOnNewFlipper){
             updateNotification("New Flipper: " + flipperDeviceScanResult.deviceName, "${flipperDeviceScanResult.address} | ${flipperDeviceScanResult.rssi} dBm", !notifyOnNewFlipper, 2)
         }
@@ -172,6 +212,7 @@ class BluetoothLeScanForegroundService: IBluetoothLeScanCallback, Service() {
     }
 
     override fun onFlipperListUpdated() {
+        if (!activeConsumers.contains(ScanConsumers.SPAM_DETECTOR)) return
         val scanService = (applicationContext as BleSpamApplication).scanService
         if (scanService.getFlipperDevicesList().isEmpty()) {
             notifyOnNewFlipper = true
@@ -182,6 +223,7 @@ class BluetoothLeScanForegroundService: IBluetoothLeScanCallback, Service() {
         spamPackageScanResult: SpamPackageScanResult,
         alreadyKnown: Boolean
     ) {
+        if (!activeConsumers.contains(ScanConsumers.SPAM_DETECTOR)) return
         val spamPackageTypeText = getString(spamPackageScanResult.spamPackageType.stringRes())
         updateNotification(
             getString(R.string.spam_detected_title),
@@ -193,6 +235,7 @@ class BluetoothLeScanForegroundService: IBluetoothLeScanCallback, Service() {
     }
 
     override fun onSpamResultPackageListUpdated() {
+        if (!activeConsumers.contains(ScanConsumers.SPAM_DETECTOR)) return
         val scanService = (applicationContext as BleSpamApplication).scanService
         if (scanService.getSpamPackageScanResultList().isEmpty()) {
             notifyOnNewSpam = true

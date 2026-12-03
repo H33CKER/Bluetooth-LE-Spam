@@ -4,9 +4,17 @@ import de.simon.dankelmann.bluetoothlespam.Interfaces.Callbacks.IBluetoothLeScan
 import de.simon.dankelmann.bluetoothlespam.Models.FlipperDeviceScanResult
 import de.simon.dankelmann.bluetoothlespam.Models.SpamPackageScanResult
 
+object ScanConsumers {
+    const val SPAM_DETECTOR = "spam_detector"
+    const val PHONE_STATS = "phone_stats"
+}
+
 interface IBluetoothLeScanService {
     fun startScanning()
     fun stopScanning()
+    fun startScanning(consumer: String)
+    fun stopScanning(consumer: String)
+    fun hasConsumer(consumer: String): Boolean
 
     fun isScanning(): Boolean
 
