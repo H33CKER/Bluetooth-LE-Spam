@@ -9,9 +9,18 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -36,8 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.NavHost
@@ -47,7 +55,6 @@ import androidx.navigation.compose.rememberNavController
 import androidx.preference.PreferenceManager
 import com.google.android.material.color.DynamicColors
 import com.google.android.material.color.DynamicColorsOptions
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import de.simon.dankelmann.bluetoothlespam.AppContext.AppContext
 import de.simon.dankelmann.bluetoothlespam.Datastore.SettingsKeys
 import de.simon.dankelmann.bluetoothlespam.Datastore.SettingsRepository
@@ -63,14 +70,21 @@ import de.simon.dankelmann.bluetoothlespam.ui.preferences.PreferencesRoute
 import de.simon.dankelmann.bluetoothlespam.ui.quickstart.ManageQuickStartRoute
 import de.simon.dankelmann.bluetoothlespam.ui.spamDetector.SpamDetectorRoute
 import de.simon.dankelmann.bluetoothlespam.ui.start.StartRoute
-import de.simon.dankelmann.bluetoothlespam.ui.theme.FloatingNavBar
 import de.simon.dankelmann.bluetoothlespam.ui.theme.SpecterTheme
-import de.simon.dankelmann.bluetoothlespam.ui.theme.floatingNavDestinations
 import de.simon.dankelmann.bluetoothlespam.ui.theme.TxPowerSlider
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeEffect
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.materials.HazeMaterials
+import de.simon.dankelmann.bluetoothlespam.ui.theme.floatingNavDestinations
+import io.github.neoruaa.glasmio.glass.GlasmioBackdropHost
+import io.github.neoruaa.glasmio.glass.LocalGlassBackdrop
+import io.github.neoruaa.glasmio.icons.SfIcon
+import io.github.neoruaa.glasmio.icons.SfSymbol
+import io.github.neoruaa.glasmio.ui.GlasmioAlertButtonLayout
+import io.github.neoruaa.glasmio.ui.GlasmioAlertButtonRole
+import io.github.neoruaa.glasmio.ui.GlasmioAlertButtonSpec
+import io.github.neoruaa.glasmio.ui.GlasmioAlertDialog
+import io.github.neoruaa.glasmio.ui.GlasmioIconButton
+import io.github.neoruaa.glasmio.ui.GlasmioNavigationBar
+import io.github.neoruaa.glasmio.ui.GlasmioTabItem
+import io.github.neoruaa.glasmio.ui.GlasmioTopBar
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
@@ -142,7 +156,7 @@ class MainActivity : AppCompatActivity() {
 
         prefs.registerOnSharedPreferenceChangeListener(sharedPreferenceChangedListener)
 
-        // Seed color now lives in DataStore, not SharedPreferences (T11) — recreate() re-runs
+        // Seed color lives in DataStore, not SharedPreferences — recreate() re-runs
         // onCreate top to bottom, which re-reads the seed color for both the classic-View
         // DynamicColorsOptions (cards/icons — those only apply their theme overlay at
         // Activity-creation time) and Compose's seedColorArgb (FloatingNavBar). `drop(1)` skips
@@ -179,7 +193,6 @@ class MainActivity : AppCompatActivity() {
             val blurEnabled = settings[SettingsKeys.BLUR_ENABLED] ?: true
 
             SpecterTheme(seedColorArgb = seedColorArgb, amoled = oledActive, dynamicColor = dynamicColorEnabled) {
-                val hazeState = remember { HazeState() }
                 val navController = rememberNavController()
                 val navBackStackEntry by navController.currentBackStackEntryAsState()
                 val currentRoute = navBackStackEntry?.destination?.route
@@ -188,6 +201,7 @@ class MainActivity : AppCompatActivity() {
                 val isTopLevel = currentRoute == null || currentRoute == SpecterDestinations.START
                 val pagerState = rememberPagerState(pageCount = { floatingNavDestinations.size })
                 val coroutineScope = rememberCoroutineScope()
+                var showTxPowerDialog by remember { mutableStateOf(false) }
 
                 LaunchedEffect(pendingDeepLinkDestination) {
                     pendingDeepLinkDestination?.let { destination ->
@@ -207,12 +221,12 @@ class MainActivity : AppCompatActivity() {
                 // of content instead, so content extends the full screen behind both and each
                 // screen adds its own top/bottom clearance padding (SpecterTopAppBarClearance,
                 // FloatingNavBarClearance) so nothing actually renders underneath either one.
+                GlasmioBackdropHost(
+                    modifier = Modifier.fillMaxSize(),
+                    sampledColor = MaterialTheme.colorScheme.background,
+                ) {
                 Box(modifier = Modifier.fillMaxSize()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .hazeSource(state = hazeState),
-                    ) {
+                    Box(modifier = Modifier.fillMaxSize()) {
                         NavHost(
                             navController = navController,
                             startDestination = SpecterDestinations.START,
@@ -239,7 +253,8 @@ class MainActivity : AppCompatActivity() {
                                             onCreateCustomGroup = { navController.navigate(SpecterDestinations.GROUP_EDITOR) },
                                         )
                                         SpecterDestinations.SPAM_DETECTOR -> SpamDetectorRoute()
-                                        SpecterDestinations.PREFERENCES -> PreferencesRoute(onTxPowerClicked = { showSetTxPowerDialog() })
+                                        SpecterDestinations.PHONE_STATS -> de.simon.dankelmann.bluetoothlespam.ui.phoneStats.PhoneStatsRoute()
+                                        SpecterDestinations.PREFERENCES -> PreferencesRoute(onTxPowerClicked = { showTxPowerDialog = true })
                                     }
                                 }
                             }
@@ -253,27 +268,91 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
 
-                    SpecterTopAppBar(
-                        title = if (isTopLevel) {
-                            stringResource(floatingNavDestinations[pagerState.currentPage].labelRes)
-                        } else {
-                            detailRouteTitles[currentRoute] ?: ""
-                        },
-                        hazeState = hazeState,
-                        blurEnabled = blurEnabled,
-                        onBackClicked = if (isTopLevel) null else ({ navController.navigateUp() }),
-                        modifier = Modifier.align(Alignment.TopCenter),
-                    )
-
-                    if (isTopLevel) {
-                        FloatingNavBar(
-                            selectedIndex = pagerState.currentPage,
-                            onTabSelected = { index -> coroutineScope.launch { pagerState.animateScrollToPage(index) } },
-                            hazeState = hazeState,
-                            blurEnabled = blurEnabled,
-                            modifier = Modifier.align(Alignment.BottomCenter),
+                    if (!isTopLevel) {
+                        GlasmioTopBar(
+                            title = detailRouteTitles[currentRoute] ?: "",
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .fillMaxWidth()
+                                .statusBarsPadding(),
+                            navigation = {
+                                GlasmioIconButton(onClick = { navController.navigateUp() }) {
+                                    SfIcon(SfSymbol.ChevronBack, contentDescription = "Back", mirrored = true)
+                                }
+                            },
                         )
                     }
+
+                    if (isTopLevel) {
+                        val navItems = remember {
+                            floatingNavDestinations.map { dest ->
+                                GlasmioTabItem(
+                                    key = dest.route,
+                                    label = getString(dest.labelRes),
+                                    symbol = when (dest.route) {
+                                        SpecterDestinations.START -> SfSymbol.House
+                                        SpecterDestinations.ADVERTISEMENT_COLLECTION -> SfSymbol.RadioWaves
+                                        SpecterDestinations.SPAM_DETECTOR -> SfSymbol.Search
+                                        SpecterDestinations.PHONE_STATS -> SfSymbol.Safari
+                                        SpecterDestinations.PREFERENCES -> SfSymbol.Gearshape
+                                        else -> SfSymbol.House
+                                    },
+                                    contentDescription = getString(dest.labelRes),
+                                )
+                            }
+                        }
+                        val selectedRoute = floatingNavDestinations[pagerState.currentPage].route
+                        val compactProgress = remember { mutableFloatStateOf(0f) }
+                        GlasmioNavigationBar(
+                            items = navItems,
+                            selectedKey = selectedRoute,
+                            onSelected = { route ->
+                                val index = floatingNavDestinations.indexOfFirst { it.route == route }
+                                if (index >= 0) coroutineScope.launch { pagerState.animateScrollToPage(index) }
+                            },
+                            onExpand = {},
+                            compactProgress = compactProgress,
+                            compactSize = 56.dp,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(horizontal = 20.dp)
+                                .padding(bottom = 8.dp)
+                                .navigationBarsPadding(),
+                            backdrop = LocalGlassBackdrop.current,
+                        )
+                    }
+
+                    if (showTxPowerDialog) {
+                        val app = applicationContext as BleSpamApplication
+                        val currentTxPowerLevel = remember(showTxPowerDialog) { app.advertisementService.getTxPowerLevel() }
+                        var selectedTxPower by remember(showTxPowerDialog) { mutableStateOf(currentTxPowerLevel) }
+                        GlasmioAlertDialog(
+                            onDismissRequest = { showTxPowerDialog = false },
+                            title = getString(R.string.power_dialog_title),
+                            visible = showTxPowerDialog,
+                            buttonLayout = GlasmioAlertButtonLayout.SideBySide,
+                            buttons = listOf(
+                                GlasmioAlertButtonSpec(
+                                    label = getString(android.R.string.cancel),
+                                    role = GlasmioAlertButtonRole.Cancel,
+                                    onClick = { showTxPowerDialog = false },
+                                ),
+                                GlasmioAlertButtonSpec(
+                                    label = getString(android.R.string.ok),
+                                    onClick = {
+                                        app.advertisementService.setTxPowerLevel(selectedTxPower)
+                                        showTxPowerDialog = false
+                                    },
+                                ),
+                            ),
+                        ) {
+                            TxPowerSlider(
+                                initialLevel = currentTxPowerLevel,
+                                onLevelChanged = { selectedTxPower = it },
+                            )
+                        }
+                    }
+                }
                 }
             }
         }
@@ -301,37 +380,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // Called from PreferencesRoute now that TX power moved out of the toolbar menu.
-    fun showSetTxPowerDialog() {
-        val app = applicationContext as BleSpamApplication
-        val currentTxPowerLevel = app.advertisementService.getTxPowerLevel()
 
-        val composeView = ComposeView(this).apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent {
-                val isOled = ThemeManager.getInstance().isOledActive(this@MainActivity)
-                SpecterTheme(
-                    darkTheme = isOled || isSystemInDarkTheme(),
-                    seedColorArgb = ThemeManager.getInstance().getSeedColor(this@MainActivity),
-                    amoled = isOled,
-                    dynamicColor = ThemeManager.getInstance().isDynamicColorEnabled(this@MainActivity),
-                ) {
-                    TxPowerSlider(
-                        initialLevel = currentTxPowerLevel,
-                        onLevelChanged = { newTxPowerLevel ->
-                            app.advertisementService.setTxPowerLevel(newTxPowerLevel)
-                        },
-                    )
-                }
-            }
-        }
-
-        MaterialAlertDialogBuilder(this)
-            .setTitle(getString(R.string.power_dialog_title))
-            .setView(composeView)
-            .setPositiveButton(getString(android.R.string.ok), null)
-            .show()
-    }
 
     companion object {
         /** Set on the launch [Intent] by the foreground-service notifications to deep-link into
@@ -347,39 +396,4 @@ private val detailRouteTitles = mapOf(
     SpecterDestinations.MANAGE_QUICK_START to "Manage Quick Start",
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SpecterTopAppBar(
-    title: String,
-    hazeState: HazeState,
-    blurEnabled: Boolean,
-    onBackClicked: (() -> Unit)? = null,
-    modifier: Modifier = Modifier,
-) {
-    val hazeStyle = HazeMaterials.thin()
-    val blurModifier = if (blurEnabled) Modifier.hazeEffect(state = hazeState) { style = hazeStyle } else Modifier
 
-    TopAppBar(
-        title = { Text(title) },
-        navigationIcon = {
-            if (onBackClicked != null) {
-                IconButton(onClick = onBackClicked) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
-                }
-            }
-        },
-        colors = TopAppBarDefaults.topAppBarColors(
-            // Transparent + blur when it renders; otherwise the same opaque tonal fallback the
-            // floating nav bar uses, so the title stays legible either way.
-            containerColor = if (blurEnabled) {
-                Color.Transparent
-            } else {
-                MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.96f)
-            },
-        ),
-        // No statusBarsPadding here: TopAppBar's own default windowInsets already keep the
-        // title/back-arrow below the status bar while letting its background (and the blur)
-        // paint all the way up through it, for a real edge-to-edge frosted bar.
-        modifier = modifier.fillMaxWidth().then(blurModifier),
-    )
-}

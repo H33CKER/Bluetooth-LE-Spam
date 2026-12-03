@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -16,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import de.simon.dankelmann.bluetoothlespam.Enums.TxPowerLevel
 import de.simon.dankelmann.bluetoothlespam.Enums.toStringId
+import io.github.neoruaa.glasmio.ui.GlasmioSlider
 
 private val txPowerLevels = listOf(
     TxPowerLevel.TX_POWER_ULTRA_LOW,
@@ -24,7 +24,6 @@ private val txPowerLevels = listOf(
     TxPowerLevel.TX_POWER_HIGH,
 )
 
-/** MD3 replacement for the classic `SeekBar` in `dialog_set_tx_power.xml` (plan §5 TX power dialog). */
 @Composable
 fun TxPowerSlider(
     initialLevel: TxPowerLevel,
@@ -35,23 +34,23 @@ fun TxPowerSlider(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(16.dp),
+            .padding(horizontal = 8.dp, vertical = 8.dp),
     ) {
         Text(
             text = stringResource(txPowerLevels[index].toStringId()),
             style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(bottom = 8.dp),
         )
-        Slider(
+        GlasmioSlider(
             value = index.toFloat(),
-            valueRange = 0f..(txPowerLevels.size - 1).toFloat(),
-            steps = txPowerLevels.size - 2,
             onValueChange = { newValue ->
-                val newIndex = newValue.toInt()
+                val newIndex = newValue.toInt().coerceIn(0, txPowerLevels.lastIndex)
                 if (newIndex != index) {
                     index = newIndex
                     onLevelChanged(txPowerLevels[newIndex])
                 }
             },
+            valueRange = 0f..(txPowerLevels.size - 1).toFloat(),
         )
     }
 }

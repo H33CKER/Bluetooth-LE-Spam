@@ -37,7 +37,6 @@ import kotlinx.coroutines.withContext
 
 private const val LOG_TAG = "AdvertisementRoute"
 
-/** Route entry point (plan §6 step 4) — owns the business logic `AdvertisementFragment` used to own. */
 @Composable
 fun AdvertisementRoute() {
     val context = LocalContext.current

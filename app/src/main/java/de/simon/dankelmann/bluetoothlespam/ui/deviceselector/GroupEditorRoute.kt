@@ -17,7 +17,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Route entry point (plan §8) — builds+saves a custom [AdvertisementSetCollectionEntity]. */
 @Composable
 fun GroupEditorRoute(onSaved: () -> Unit) {
     val scope = rememberCoroutineScope()

@@ -38,7 +38,7 @@ fun ManageQuickStartRoute() {
         val newChecked = !item.isQuickStart
         scope.launch(Dispatchers.IO) {
             val dao = AppDatabase.getInstance().advertisementSetCollectionDao()
-            // Manual order (plan feedback), not recency: next free slot when checked, cleared when unchecked.
+            // Manual order, not recency: next free slot when checked, cleared when unchecked.
             val newOrder = if (newChecked) (dao.getMaxQuickStartOrder() ?: -1) + 1 else null
             dao.setQuickStart(item.id, newChecked, newOrder)
 

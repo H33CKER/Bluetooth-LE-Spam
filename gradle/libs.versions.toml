@@ -14,11 +14,12 @@ material = "1.14.0"
 room = "2.8.4"
 lottie = "6.7.1"
 lottieCompose = "6.7.1"
-composeBom = "2025.11.00"
+composeBom = "2026.09.00"
 activityCompose = "1.10.1"
 haze = "1.6.4"
 materialKolor = "5.0.0"
 robolectric = "4.15.1"
+glasmio = "0.1.6"
 
 [plugins]
 agp-app = { id = "com.android.application", version.ref = "agp" }
@@ -71,3 +72,10 @@ room-rxjava3 = { group = "androidx.room", name = "room-rxjava3", version.ref = "
 room-guava = { group = "androidx.room", name = "room-guava", version.ref = "room" }
 room-testing = { group = "androidx.room", name = "room-testing", version.ref = "room" }
 room-paging = { group = "androidx.room", name = "room-paging", version.ref = "room" }
+
+glasmio-core = { group = "io.github.neoruaa.glasmio", name = "glasmio-core", version.ref = "glasmio" }
+glasmio-glass = { group = "io.github.neoruaa.glasmio", name = "glasmio-glass", version.ref = "glasmio" }
+glasmio-ui = { group = "io.github.neoruaa.glasmio", name = "glasmio-ui", version.ref = "glasmio" }
+glasmio-scaffold = { group = "io.github.neoruaa.glasmio", name = "glasmio-scaffold", version.ref = "glasmio" }
+glasmio-preference = { group = "io.github.neoruaa.glasmio", name = "glasmio-preference", version.ref = "glasmio" }
+glasmio-icons = { group = "io.github.neoruaa.glasmio", name = "glasmio-icons", version.ref = "glasmio" }

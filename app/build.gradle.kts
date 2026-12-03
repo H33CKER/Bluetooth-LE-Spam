@@ -8,11 +8,15 @@ val app_name = "Bluetooth LE Spam"
 
 android {
     namespace = "de.simon.dankelmann.bluetoothlespam"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
-        applicationId = "de.simon.dankelmann.bluetoothlespam"
-        minSdk = 26
+        applicationId = "h33cker.app"
+        minSdk = 31
         targetSdk = compileSdk
         versionCode = 3
         versionName = "1.0.9"
@@ -82,6 +86,15 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
+configurations.all {
+    resolutionStrategy {
+        force("androidx.compose.material3:material3:1.4.0")
+        force("androidx.compose.material3:material3-android:1.4.0")
+        force("androidx.compose.material3:material3-window-size-class:1.4.0")
+        force("androidx.compose.material3:material3-window-size-class-android:1.4.0")
+    }
+}
+
 dependencies {
     implementation(libs.airbnb.lottie)
     implementation(libs.airbnb.lottie.compose)
@@ -122,22 +135,29 @@ dependencies {
     androidTestImplementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.ui)
+    implementation("androidx.compose.foundation:foundation:1.12.1")
     implementation(libs.androidx.compose.runtime.livedata)
     implementation(libs.androidx.compose.ui.tooling.preview)
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
-    implementation(libs.androidx.compose.material3)
+    implementation("androidx.compose.material3:material3:1.4.0")
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
 
-    // Blur (floating nav bar backdrop only, see plan §4) + dynamic-color-consistent static palette
+    // Blur backdrop + static palette
     implementation(libs.haze)
     implementation(libs.haze.materials)
     implementation(libs.material.kolor)
 
-    // Test infra (T0)
+    // Glasmio — iOS-style liquid glass UI
+    implementation(libs.glasmio.scaffold)
+    implementation(libs.glasmio.ui)
+    implementation(libs.glasmio.preference)
+    implementation(libs.glasmio.icons)
+
+    // Test infra
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.room.testing)
@@ -147,3 +167,4 @@ dependencies {
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.room.testing)
 }
+

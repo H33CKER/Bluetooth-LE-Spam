@@ -27,6 +27,10 @@
         <!-- Android 12+'s SplashScreen system reads THIS attr for the launch splash backdrop,
              not android:windowBackground. -->
         <item name="android:windowSplashScreenBackground">?attr/colorSurface</item>
+        <!-- Android 12+ always shows a system splash; a transparent animated icon plus a
+             background matching the app surface makes it a plain colour frame instead of an
+             icon flash. -->
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_transparent</item>
     </style>
 
 </resources>

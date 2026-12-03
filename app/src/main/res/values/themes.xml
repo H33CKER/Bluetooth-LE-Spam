@@ -30,6 +30,10 @@
              not android:windowBackground — missing this was why the previous windowBackground
              change had no visible effect on the actual splash frame. -->
         <item name="android:windowSplashScreenBackground">?attr/colorSurface</item>
+        <!-- Android 12+ always shows a system splash; a transparent animated icon plus a
+             background matching the app surface makes it a plain colour frame instead of an
+             icon flash. -->
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_transparent</item>
         <!-- Customize your theme here. -->
         <item name="seekbarBackground">@color/grey_normal</item>
         <item name="seekbarProgress">?attr/colorPrimary</item>

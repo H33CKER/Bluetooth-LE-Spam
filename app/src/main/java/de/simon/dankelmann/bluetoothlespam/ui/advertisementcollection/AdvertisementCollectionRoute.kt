@@ -24,7 +24,6 @@ import de.simon.dankelmann.bluetoothlespam.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Route entry point (plan §6 step 4) — owns the business logic `AdvertisementCollectionFragment` used to own. */
 @Composable
 fun AdvertisementCollectionRoute(
     onNavigateToAdvertisement: () -> Unit,
@@ -96,6 +95,8 @@ private val builtInCollectionCardMeta: Map<String, CollectionCardMeta> = mapOf(
     "Easy Setup Collection" to CollectionCardMeta("Easy Setup", "Target: Samsung", "Distance: Close", R.drawable.samsung),
     "Swift Pair Collection" to CollectionCardMeta("Swift Pair", "Target: Windows", "Distance: Close", R.drawable.microsoft),
     "Lovespouse Collection" to CollectionCardMeta("Lovespouse", "Target: Lovespouse", "Distance: Far", R.drawable.heart),
+    "Yandex Collection" to CollectionCardMeta("Yandex", "Target: Yandex", "Distance: Close", R.drawable.ic_yandex),
+    "Xiaomi Collection" to CollectionCardMeta("Xiaomi", "Target: Xiaomi", "Distance: Close", R.drawable.ic_xiaomi),
     "Kitchen Sink Collection" to CollectionCardMeta("Kitchen Sink", "Target: All", "Distance: Mixed", R.drawable.shuffle),
 )
 

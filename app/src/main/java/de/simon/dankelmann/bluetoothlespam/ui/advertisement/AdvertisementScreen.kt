@@ -2,7 +2,6 @@ package de.simon.dankelmann.bluetoothlespam.ui.advertisement
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,21 +21,13 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Repeat
-import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -51,11 +42,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.airbnb.lottie.compose.LottieAnimation
 import com.airbnb.lottie.compose.LottieCompositionSpec
 import com.airbnb.lottie.compose.LottieConstants
 import com.airbnb.lottie.compose.animateLottieCompositionAsState
-import com.airbnb.lottie.compose.LottieAnimation
 import com.airbnb.lottie.compose.rememberLottieComposition
 import de.simon.dankelmann.bluetoothlespam.Enums.AdvertisementQueueMode
 import de.simon.dankelmann.bluetoothlespam.Enums.AdvertisementSetRange
@@ -66,22 +58,19 @@ import de.simon.dankelmann.bluetoothlespam.Enums.getDrawableId
 import de.simon.dankelmann.bluetoothlespam.Models.AdvertisementSet
 import de.simon.dankelmann.bluetoothlespam.Models.AdvertisementSetList
 import de.simon.dankelmann.bluetoothlespam.R
+import de.simon.dankelmann.bluetoothlespam.ui.theme.AppGlassCard
+import de.simon.dankelmann.bluetoothlespam.ui.theme.AppIosCheckbox
 import de.simon.dankelmann.bluetoothlespam.ui.theme.LocalExtendedColors
 import de.simon.dankelmann.bluetoothlespam.ui.theme.SpecterTopAppBarClearance
 import de.simon.dankelmann.bluetoothlespam.ui.theme.StatusBadge
 import de.simon.dankelmann.bluetoothlespam.ui.theme.StatusTone
+import io.github.neoruaa.glasmio.ui.GlasmioAlertButtonLayout
+import io.github.neoruaa.glasmio.ui.GlasmioAlertButtonRole
+import io.github.neoruaa.glasmio.ui.GlasmioAlertButtonSpec
+import io.github.neoruaa.glasmio.ui.GlasmioAlertDialog
+import io.github.neoruaa.glasmio.ui.GlasmioIconButton
+import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
 
-/**
- * Core migration of `AdvertisementFragment`'s content (plan §5/§5a) — flattened `LazyColumn`
- * replacing `ExpandableListView` (group headers toggle expanded state, `stateDescription`
- * semantics preserve the TalkBack expand/collapse announcement the old widget gave for free).
- *
- * [revision] has no semantic meaning — [advertisementSetLists] contains plain mutable model
- * objects (`AdvertisementSet.isChecked`/`.currentlyAdvertising`/`.advertisementState`) that the
- * Fragment mutates in place from service callbacks, mirroring the previous
- * `notifyDataSetChanged()` pattern. Bumping [revision] is the only way Compose learns to re-read
- * them.
- */
 @Composable
 fun AdvertisementScreen(
     isAdvertising: Boolean,
@@ -110,86 +99,69 @@ fun AdvertisementScreen(
     }
     var editingSwiftPairSet by remember { mutableStateOf<AdvertisementSet?>(null) }
 
-    // Surface (not a plain Column) so every Text/Icon below that doesn't set an explicit color
-    // gets a real LocalContentColor instead of falling back to black -- MainActivity's root is a
-    // bare Box/Column with no Surface of its own, and this screen never established one either,
-    // so several rows read as black-on-black in dark mode (same root cause as the Group Editor
-    // checkbox-label bug from earlier in this session).
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-    // Top padding is SpecterTopAppBarClearance: the title bar floats/blurs on top of content
-    // rather than reserving space (see MainActivity), so without this HeaderSection renders
-    // underneath it.
-    Column(modifier = Modifier.fillMaxSize().padding(top = SpecterTopAppBarClearance)) {
-        HeaderSection(
-            isAdvertising = isAdvertising,
-            target = target,
-            collectionTitle = collectionTitle,
-            collectionSubtitle = collectionSubtitle,
-            collectionHint = collectionHint,
-            currentSetTitle = currentSetTitle,
-            currentSetSubtitle = currentSetSubtitle,
-            queueMode = queueMode,
-            onPlayClicked = onPlayClicked,
-            onQueueModeSelected = onQueueModeSelected,
-        )
+        Column(modifier = Modifier.fillMaxSize().padding(top = SpecterTopAppBarClearance)) {
+            HeaderSection(
+                isAdvertising = isAdvertising,
+                target = target,
+                collectionTitle = collectionTitle,
+                collectionSubtitle = collectionSubtitle,
+                collectionHint = collectionHint,
+                currentSetTitle = currentSetTitle,
+                currentSetSubtitle = currentSetSubtitle,
+                queueMode = queueMode,
+                onPlayClicked = onPlayClicked,
+                onQueueModeSelected = onQueueModeSelected,
+            )
 
-        if (isLoadingSets) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                advertisementSetLists.forEachIndexed { groupIndex, list ->
-                    // Keys include `revision`: `set`/`list` are plain mutated objects (not Compose
-                    // State), and LazyColumn gives each item its own recomposition scope that a
-                    // `revision++` bump alone doesn't invalidate -- only a key change forces
-                    // Compose to dispose+recreate the row and re-read the mutated field. Without
-                    // this, toggling a checkbox silently updates the model but the checkbox glyph
-                    // stays stale until the group is collapsed/expanded.
-                    item(key = "group-$groupIndex-$revision") {
-                        GroupHeaderRow(
-                            list = list,
-                            expanded = expandedGroups[groupIndex] == true,
-                            onToggleExpanded = {
-                                expandedGroups[groupIndex] = expandedGroups[groupIndex] != true
-                            },
-                            onGroupCheckedChanged = { checked -> onGroupCheckedChanged(list, checked) },
-                        )
-                    }
-
-                    if (expandedGroups[groupIndex] == true) {
-                        items(list.advertisementSets, key = { "set-$groupIndex-${it.id}-$revision" }) { set ->
-                            val childIndex = list.advertisementSets.indexOf(set)
-                            SetRow(
-                                set = set,
-                                onClick = { onSetRowClicked(groupIndex, childIndex, set) },
-                                onCheckedChanged = { checked -> onSetCheckedChanged(set, checked) },
-                                showEditButton = allowCustomSwiftPairNames &&
-                                    set.type == AdvertisementSetType.ADVERTISEMENT_TYPE_SWIFT_PAIRING,
-                                onEditClicked = { editingSwiftPairSet = set },
+            if (isLoadingSets) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    advertisementSetLists.forEachIndexed { groupIndex, list ->
+                        item(key = "group-$groupIndex-$revision") {
+                            GroupHeaderRow(
+                                list = list,
+                                expanded = expandedGroups[groupIndex] == true,
+                                onToggleExpanded = { expandedGroups[groupIndex] = expandedGroups[groupIndex] != true },
+                                onGroupCheckedChanged = { checked -> onGroupCheckedChanged(list, checked) },
                             )
+                        }
+
+                        if (expandedGroups[groupIndex] == true) {
+                            items(list.advertisementSets, key = { "set-$groupIndex-${it.id}-$revision" }) { set ->
+                                val childIndex = list.advertisementSets.indexOf(set)
+                                SetRow(
+                                    set = set,
+                                    onClick = { onSetRowClicked(groupIndex, childIndex, set) },
+                                    onCheckedChanged = { checked -> onSetCheckedChanged(set, checked) },
+                                    showEditButton = allowCustomSwiftPairNames &&
+                                        set.type == AdvertisementSetType.ADVERTISEMENT_TYPE_SWIFT_PAIRING,
+                                    onEditClicked = { editingSwiftPairSet = set },
+                                )
+                            }
                         }
                     }
                 }
             }
         }
     }
-    }
 
-    editingSwiftPairSet?.let { set ->
-        RenameSwiftPairDeviceDialog(
-            set = set,
-            onConfirm = { newName ->
-                onRenameSwiftPairDevice(set, newName)
-                editingSwiftPairSet = null
-            },
-            onDismiss = { editingSwiftPairSet = null },
-        )
-    }
+    val renameTarget = editingSwiftPairSet
+    RenameSwiftPairDeviceDialog(
+        set = renameTarget,
+        onConfirm = { newName ->
+            if (renameTarget != null) onRenameSwiftPairDevice(renameTarget, newName)
+            editingSwiftPairSet = null
+        },
+        onDismiss = { editingSwiftPairSet = null },
+    )
 }
 
 @Composable
@@ -212,106 +184,74 @@ private fun HeaderSection(
         isPlaying = isAdvertising,
     )
 
-    Column(modifier = Modifier.padding(16.dp)) {
-        if (isAdvertising) {
-            StatusBadge(
-                label = "Advertising",
-                tone = StatusTone.WARNING,
-                modifier = Modifier.padding(bottom = 8.dp),
+    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        AppGlassCard(contentPadding = PaddingValues(20.dp)) {
+            if (isAdvertising) {
+                StatusBadge(label = "Advertising", tone = StatusTone.WARNING, modifier = Modifier.padding(bottom = 8.dp))
+            }
+            LottieAnimation(
+                composition = composition,
+                progress = { progress },
+                modifier = Modifier.fillMaxWidth().height(96.dp),
             )
-        }
-
-        LottieAnimation(
-            composition = composition,
-            progress = { progress },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(100.dp),
-        )
-
-        Text(text = collectionTitle, style = MaterialTheme.typography.titleLarge)
-        Text(text = collectionSubtitle, style = MaterialTheme.typography.bodyMedium)
-        if (collectionHint == "-") {
-            PlaceholderBox(modifier = Modifier.padding(top = 4.dp))
-        } else {
-            Text(text = collectionHint, style = MaterialTheme.typography.bodySmall)
-        }
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Row {
-                IconButton(onClick = { onQueueModeSelected(AdvertisementQueueMode.ADVERTISEMENT_QUEUE_MODE_LINEAR) }) {
-                    Icon(
-                        imageVector = Icons.Filled.Repeat,
-                        contentDescription = "Linear queue mode",
-                        tint = if (queueMode == AdvertisementQueueMode.ADVERTISEMENT_QUEUE_MODE_LINEAR) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                    )
-                }
-                IconButton(onClick = { onQueueModeSelected(AdvertisementQueueMode.ADVERTISEMENT_QUEUE_MODE_RANDOM) }) {
-                    Icon(
-                        imageVector = Icons.Filled.Shuffle,
-                        contentDescription = "Random queue mode",
-                        tint = if (queueMode == AdvertisementQueueMode.ADVERTISEMENT_QUEUE_MODE_RANDOM) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                    )
-                }
+            Text(text = collectionTitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text(text = collectionSubtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // Hints are optional (most collections have none); only show real ones. The old
+            // "-" placeholder rendered as a stray grey pill under the subtitle.
+            if (collectionHint != "-" && collectionHint.isNotBlank()) {
+                Text(text = collectionHint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
 
-            FilledIconButton(onClick = onPlayClicked) {
-                Icon(
-                    imageVector = if (isAdvertising) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                    contentDescription = if (isAdvertising) "Stop advertising" else "Start advertising",
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                GlasmioSegmentedControl(
+                    items = listOf(
+                        AdvertisementQueueMode.ADVERTISEMENT_QUEUE_MODE_LINEAR to "Linear",
+                        AdvertisementQueueMode.ADVERTISEMENT_QUEUE_MODE_RANDOM to "Random",
+                    ),
+                    selected = queueMode,
+                    onSelected = onQueueModeSelected,
+                    modifier = Modifier.weight(1f),
                 )
+                GlasmioIconButton(onClick = onPlayClicked) {
+                    Icon(
+                        imageVector = if (isAdvertising) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                        contentDescription = if (isAdvertising) "Stop advertising" else "Start advertising",
+                    )
+                }
             }
         }
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                painter = painterResource(target.getDrawableId()),
-                contentDescription = null,
-                modifier = Modifier.size(32.dp),
-            )
-            Column(modifier = Modifier.padding(start = 12.dp)) {
-                if (currentSetTitle == "-") {
-                    PlaceholderBox()
-                } else {
-                    Text(text = currentSetTitle, style = MaterialTheme.typography.titleSmall)
+        AppGlassCard(contentPadding = PaddingValues(16.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.size(44.dp)) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(painter = painterResource(target.getDrawableId()), contentDescription = null, modifier = Modifier.size(26.dp))
+                    }
                 }
-                if (currentSetSubtitle == "-") {
-                    PlaceholderBox(modifier = Modifier.padding(top = 4.dp))
-                } else {
-                    Text(text = currentSetSubtitle, style = MaterialTheme.typography.bodySmall)
+                Column(modifier = Modifier.padding(start = 12.dp)) {
+                    Text(text = "Currently set", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (currentSetTitle == "-") {
+                        // Placeholder bars read as broken content; state it plainly instead.
+                        Text(
+                            text = "Nothing playing",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
+                    } else {
+                        Text(text = currentSetTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    }
+                    if (currentSetSubtitle != "-") {
+                        Text(text = currentSetSubtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
         }
     }
-}
-
-/** Small muted placeholder for a not-yet-available value, standing in for a bare "-" (plan feedback). */
-@Composable
-private fun PlaceholderBox(modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .size(width = 40.dp, height = 12.dp)
-            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(4.dp)),
-    )
 }
 
 @Composable
@@ -330,31 +270,34 @@ private fun GroupHeaderRow(
     }
     val titleColor = if (list.currentlyAdvertising) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onToggleExpanded)
-            .semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" }
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        TriStateCheckbox(
-            state = checkedState,
-            onClick = { onGroupCheckedChanged(checkedState != ToggleableState.On) },
-        )
-        Text(
-            text = list.title,
-            style = MaterialTheme.typography.titleSmall,
-            color = titleColor,
+    AppGlassCard(contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)) {
+        Row(
             modifier = Modifier
-                .weight(1f)
-                .padding(start = 4.dp),
-        )
-        Icon(
-            imageVector = Icons.Filled.ExpandMore,
-            contentDescription = null,
-            modifier = Modifier.rotate(rotation),
-        )
+                .fillMaxWidth()
+                .clickable(onClick = onToggleExpanded)
+                .semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" }
+                .padding(horizontal = 4.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AppIosCheckbox(
+                checked = checkedState == ToggleableState.On,
+                indeterminate = checkedState == ToggleableState.Indeterminate,
+                onCheckedChange = { onGroupCheckedChanged(checkedState != ToggleableState.On) },
+            )
+            Text(
+                text = list.title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = titleColor,
+                modifier = Modifier.weight(1f).padding(start = 4.dp),
+            )
+            Icon(
+                imageVector = Icons.Filled.ExpandMore,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.rotate(rotation).padding(end = 8.dp),
+            )
+        }
     }
 }
 
@@ -374,63 +317,70 @@ private fun SetRow(
         else -> MaterialTheme.colorScheme.onSurface
     }
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(start = 24.dp, top = 4.dp, bottom = 4.dp, end = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Checkbox(checked = set.isChecked, onCheckedChange = onCheckedChanged)
-        Column(
+    AppGlassCard(contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
+        Row(
             modifier = Modifier
-                .weight(1f)
-                .padding(start = 4.dp),
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(start = 12.dp, top = 2.dp, bottom = 2.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(text = set.title, style = MaterialTheme.typography.bodyMedium, color = titleColor)
-            Text(text = advertisementSetSubtitle(set), style = MaterialTheme.typography.bodySmall)
-        }
-        if (showEditButton) {
-            IconButton(onClick = onEditClicked) {
-                Icon(imageVector = Icons.Filled.Edit, contentDescription = "Edit device name")
+            AppIosCheckbox(
+                checked = set.isChecked,
+                onCheckedChange = onCheckedChanged,
+                modifier = Modifier.padding(start = 6.dp),
+            )
+            Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
+                Text(text = set.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = titleColor)
+                Text(text = advertisementSetSubtitle(set), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (showEditButton) {
+                IconButton(onClick = onEditClicked) {
+                    Icon(imageVector = Icons.Filled.Edit, contentDescription = "Edit device name")
+                }
             }
         }
     }
 }
 
-/** Lets the user set the advertised Swift Pair device name (Allow Custom Swift Pair Names setting). */
 @Composable
 private fun RenameSwiftPairDeviceDialog(
-    set: AdvertisementSet,
+    set: AdvertisementSet?,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    // BLE legacy advertising packets top out at 31 bytes and Swift Pair's fixed framing already
-    // uses some of that budget, so the name is capped well under the raw limit.
+    val visible = set != null
     val maxNameLength = 20
-    var name by remember(set) { mutableStateOf(set.title) }
+    var name by remember(set) { mutableStateOf(set?.title ?: "") }
 
-    AlertDialog(
+    GlasmioAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Edit Device Name") },
-        text = {
-            OutlinedTextField(
-                value = name,
-                onValueChange = { if (it.length <= maxNameLength) name = it },
-                label = { Text("Device name") },
-                supportingText = { Text("${name.length}/$maxNameLength") },
-                singleLine = true,
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(name.trim()) }, enabled = name.isNotBlank()) {
-                Text("Save")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
-        },
-    )
+        title = "Edit Device Name",
+        visible = visible,
+        buttonLayout = GlasmioAlertButtonLayout.SideBySide,
+        buttons = listOf(
+            GlasmioAlertButtonSpec(
+                label = "Cancel",
+                role = GlasmioAlertButtonRole.Cancel,
+                onClick = onDismiss,
+            ),
+            GlasmioAlertButtonSpec(
+                label = "Save",
+                enabled = name.isNotBlank(),
+                onClick = { onConfirm(name.trim()) },
+            ),
+        ),
+    ) {
+        OutlinedTextField(
+            value = name,
+            onValueChange = { if (it.length <= maxNameLength) name = it },
+            label = { Text("Device name") },
+            supportingText = { Text("${name.length}/$maxNameLength") },
+            singleLine = true,
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 }
 
 internal fun advertisementSetSubtitle(advertisementSet: AdvertisementSet): String {
@@ -450,6 +400,8 @@ internal fun advertisementSetSubtitle(advertisementSet: AdvertisementSet): Strin
         AdvertisementSetType.ADVERTISEMENT_TYPE_EASY_SETUP_BUDS -> "Easy Setup Buds"
         AdvertisementSetType.ADVERTISEMENT_TYPE_LOVESPOUSE_PLAY -> "Lovespouse Play"
         AdvertisementSetType.ADVERTISEMENT_TYPE_LOVESPOUSE_STOP -> "Lovespouse Stop"
+        AdvertisementSetType.ADVERTISEMENT_TYPE_YANDEX -> "Yandex"
+        AdvertisementSetType.ADVERTISEMENT_TYPE_XIAOMI_QUICK_CONNECT -> "Xiaomi Quick Connect"
     }
 
     val range = when (advertisementSet.range) {

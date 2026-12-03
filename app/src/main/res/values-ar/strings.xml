@@ -5,6 +5,11 @@
     <string name="bottom_nav_start">معلومات</string>
     <string name="bottom_nav_advertise">إعلان</string>
     <string name="bottom_nav_detect">اكتشاف</string>
+    <string name="bottom_nav_phone_stats">بالقرب</string>
+    <string name="theme_category_title">السمة</string>
+    <string name="theme_color_title">لون التطبيق</string>
+    <string name="theme_color_summary">استخدم لون جهازك، أو اختر لونًا</string>
+    <string name="theme_color_device">الجهاز</string>
 
     <string name="action_settings">الإعدادات</string>
     <string name="action_set_tx_power">قدرة الإرسال</string>
@@ -57,6 +62,8 @@
     <string name="ad_set_type_easy_setup_watch">إعداد سريع للساعة</string>
     <string name="ad_set_type_lovespouse_play">Lovespouse تشغيل</string>
     <string name="ad_set_type_lovespouse_stop">Lovespouse إيقاف</string>
+    <string name="ad_set_type_yandex">Yandex</string>
+    <string name="ad_set_type_xiaomi_quick_connect">Xiaomi Quick Connect</string>
 
     <string name="spam_unknown">رسالة مزعجة غير معروفة</string>
     <string name="spam_detecting_title">جارٍ اكتشاف الرسائل المزعجة</string>
@@ -78,6 +85,7 @@
     <string name="preference_theme_mode_light">فاتح</string>
     <string name="preference_theme_mode_dark">داكن</string>
     <string name="preference_theme_mode_follow_system">افتراضي النظام</string>
+    <string name="preference_theme_mode_oled">OLED</string>
 
     <!-- Toasts -->
     <string name="toast_no_items_selected">لم يتم تحديد عناصر</string>

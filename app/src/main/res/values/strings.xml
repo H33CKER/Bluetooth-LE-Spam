@@ -5,6 +5,7 @@
     <string name="bottom_nav_start">Info</string>
     <string name="bottom_nav_advertise">Advertise</string>
     <string name="bottom_nav_detect">Detect</string>
+    <string name="bottom_nav_phone_stats">Nearby</string>
 
     <string name="action_settings">Settings</string>
     <string name="action_set_tx_power">TX Power</string>
@@ -62,6 +63,8 @@
     <string name="ad_set_type_easy_setup_watch">Easy Setup Watch</string>
     <string name="ad_set_type_lovespouse_play">Lovespouse Play</string>
     <string name="ad_set_type_lovespouse_stop">Lovespouse Stop</string>
+    <string name="ad_set_type_yandex">Yandex</string>
+    <string name="ad_set_type_xiaomi_quick_connect">Xiaomi Quick Connect</string>
 
     <string name="spam_unknown">Unknown Spam</string>
     <string name="spam_detecting_title">Detecting Spam</string>

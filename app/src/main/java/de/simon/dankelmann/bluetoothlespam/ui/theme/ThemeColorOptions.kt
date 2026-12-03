@@ -4,7 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 
 /**
- * Preset seed colors for the theme picker (plan: theme picker, KernelSU-style). The brand blue
+ * Preset seed colors for the theme picker. The brand blue
  * leads the list since it's this app's own identity; the rest is a standard Material palette
  * spread so there's a recognizable option in every hue.
  */

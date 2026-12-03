@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.fragment.app.FragmentActivity
 import androidx.preference.PreferenceManager
 import de.simon.dankelmann.bluetoothlespam.Datastore.SettingsKeys
@@ -25,10 +26,6 @@ import de.simon.dankelmann.bluetoothlespam.PermissionCheck.PermissionCheck
 import de.simon.dankelmann.bluetoothlespam.R
 import de.simon.dankelmann.bluetoothlespam.ui.theme.ThemeModeOption
 
-/**
- * Route entry point (plan §6 step 4) — owns the business logic `PreferencesFragment` used to
- * own. SAF folder picker kept via `rememberLauncherForActivityResult` (plan §5).
- */
 @Composable
 fun PreferencesRoute(onTxPowerClicked: () -> Unit) {
     val context = LocalContext.current
@@ -44,6 +41,7 @@ fun PreferencesRoute(onTxPowerClicked: () -> Unit) {
     }
     remember(directoryPickerLauncher) {
         logDirectoryPicker.initialize(directoryPickerLauncher)
+        true
     }
 
     // Android denies ACCESS_BACKGROUND_LOCATION without ever showing a dialog if the app doesn't
@@ -67,15 +65,12 @@ fun PreferencesRoute(onTxPowerClicked: () -> Unit) {
 
     val themeMode = ThemeModeOption.entries.find { it.prefValue == (settings[SettingsKeys.THEME_MODE] ?: "default") }
         ?: ThemeModeOption.DEVICE
-    val seedColorArgb = settings[SettingsKeys.THEME_SEED_COLOR] ?: ThemeManager.THEME_SEED_COLOR_DEVICE
-    val dynamicColorEnabled = settings[SettingsKeys.DYNAMIC_COLOR_ENABLED] ?: true
-    val blurEnabled = settings[SettingsKeys.BLUR_ENABLED] ?: true
     val allowCustomSwiftPairNames = settings[SettingsKeys.ALLOW_CUSTOM_SWIFT_PAIR_NAMES] ?: false
     val spamDetectionBackgroundEnabled = settings[SettingsKeys.SPAM_DETECTION_BACKGROUND_ENABLED] ?: false
 
     val defaultPrefs = PreferenceManager.getDefaultSharedPreferences(context)
-    val legacyAdvertisingKey = context.getString(R.string.preference_key_use_legacy_advertising)
-    val intervalKey = context.getString(R.string.preference_key_interval_advertising_queue_handler)
+    val legacyAdvertisingKey = stringResource(R.string.preference_key_use_legacy_advertising)
+    val intervalKey = stringResource(R.string.preference_key_interval_advertising_queue_handler)
     var useLegacyAdvertising by remember { mutableStateOf(defaultPrefs.getBoolean(legacyAdvertisingKey, true)) }
     var advertisingIntervalMs by remember { mutableStateOf(defaultPrefs.getString(intervalKey, "1000") ?: "1000") }
     var loggingEnabled by remember { mutableStateOf(LogFileManager.getInstance(context).isLoggingEnabledAndValid()) }
@@ -83,12 +78,7 @@ fun PreferencesRoute(onTxPowerClicked: () -> Unit) {
     PreferencesScreen(
         themeMode = themeMode,
         onThemeModeSelected = { option -> ThemeManager.getInstance().setTheme(context, option.prefValue) },
-        seedColorArgb = seedColorArgb,
-        onSeedColorSelected = { argb -> ThemeManager.getInstance().setSeedColor(context, argb) },
-        dynamicColorEnabled = dynamicColorEnabled,
-        onDynamicColorEnabledChanged = { enabled -> ThemeManager.getInstance().setDynamicColorEnabled(context, enabled) },
-        blurEnabled = blurEnabled,
-        onBlurEnabledChanged = { enabled -> ThemeManager.getInstance().setBlurEnabled(context, enabled) },
+
         allowCustomSwiftPairNames = allowCustomSwiftPairNames,
         onAllowCustomSwiftPairNamesChanged = { enabled ->
             settingsRepository.setAllowCustomSwiftPairNamesEnabledAsync(enabled)

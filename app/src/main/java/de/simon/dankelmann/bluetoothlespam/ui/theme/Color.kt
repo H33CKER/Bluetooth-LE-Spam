@@ -34,7 +34,7 @@ val LightColors: ColorScheme get() = LightColorsBase
 val DarkColors: ColorScheme get() = DarkColorsBase
 
 /**
- * Semantic colors that don't map cleanly onto MD3's core roles (see plan §2) — kept outside
+ * Semantic colors that don't map cleanly onto MD3's core roles — kept outside
  * MaterialTheme.colorScheme so they never get silently reinterpreted by dynamic color.
  */
 @Immutable

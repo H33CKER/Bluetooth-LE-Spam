@@ -5,6 +5,11 @@
     <string name="bottom_nav_start">Информация</string>
     <string name="bottom_nav_advertise">Спам</string>
     <string name="bottom_nav_detect">Обнаружить</string>
+    <string name="bottom_nav_phone_stats">Рядом</string>
+    <string name="theme_category_title">Тема</string>
+    <string name="theme_color_title">Цвет приложения</string>
+    <string name="theme_color_summary">Использовать цвет устройства или выбрать свой</string>
+    <string name="theme_color_device">Устройство</string>
 
     <string name="action_settings">Настройки</string>
     <string name="action_set_tx_power">Мощность передачи данных</string>
@@ -57,6 +62,8 @@
     <string name="ad_set_type_easy_setup_watch">Быстрая настройка часов</string>
     <string name="ad_set_type_lovespouse_play">Включить любовные устройства</string>
     <string name="ad_set_type_lovespouse_stop">Выключить любовные устройства</string>
+    <string name="ad_set_type_yandex">Yandex</string>
+    <string name="ad_set_type_xiaomi_quick_connect">Xiaomi Quick Connect</string>
 
     <string name="spam_unknown">Неизвестный спам</string>
     <string name="spam_detecting_title">Обнаружение спама</string>
@@ -78,6 +85,7 @@
     <string name="preference_theme_mode_light">Светлая</string>
     <string name="preference_theme_mode_dark">Тёмная</string>
     <string name="preference_theme_mode_follow_system">Как в системе</string>
+    <string name="preference_theme_mode_oled">OLED</string>
 
     <!-- Toasts -->
     <string name="toast_no_items_selected">Ничего не выбрано</string>

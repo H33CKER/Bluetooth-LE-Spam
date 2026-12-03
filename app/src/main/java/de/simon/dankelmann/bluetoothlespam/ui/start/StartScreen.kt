@@ -16,11 +16,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.CheckCircle
@@ -28,12 +32,11 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -47,7 +50,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -59,7 +64,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import de.simon.dankelmann.bluetoothlespam.BleSpamApplication
 import de.simon.dankelmann.bluetoothlespam.Database.AppDatabase
 import de.simon.dankelmann.bluetoothlespam.Database.Entities.AdvertisementSetCollectionEntity
@@ -68,16 +72,23 @@ import de.simon.dankelmann.bluetoothlespam.Helpers.BluetoothHelpers.Companion.is
 import de.simon.dankelmann.bluetoothlespam.Helpers.DatabaseHelpers
 import de.simon.dankelmann.bluetoothlespam.PermissionCheck.PermissionCheck
 import de.simon.dankelmann.bluetoothlespam.R
+import de.simon.dankelmann.bluetoothlespam.ui.theme.AppGlassCard
 import de.simon.dankelmann.bluetoothlespam.ui.theme.FloatingNavBarClearance
 import de.simon.dankelmann.bluetoothlespam.ui.theme.SpecterTopAppBarClearance
 import de.simon.dankelmann.bluetoothlespam.ui.theme.LocalExtendedColors
+import io.github.neoruaa.glasmio.core.LocalGlassColors
+import io.github.neoruaa.glasmio.ui.GlasmioAlertButtonLayout
+import io.github.neoruaa.glasmio.ui.GlasmioAlertButtonRole
+import io.github.neoruaa.glasmio.ui.GlasmioAlertButtonSpec
+import io.github.neoruaa.glasmio.ui.GlasmioAlertDialog
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
-/** Route entry point (plan §6 step 4) — owns the business logic `StartFragment` used to own. */
 @Composable
 fun StartRoute(
     onNavigateToAdvertisement: () -> Unit,
@@ -89,6 +100,7 @@ fun StartRoute(
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     var quickStartCollections by remember { mutableStateOf<List<AdvertisementSetCollectionEntity>>(emptyList()) }
+    var showMissingPermissionsDialog by remember { mutableStateOf(false) }
 
     val enableBluetoothLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
@@ -116,7 +128,7 @@ fun StartRoute(
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                checkRequiredPermissions(context, viewModel)
+                checkRequiredPermissions(context, viewModel) { showMissingPermissionsDialog = true }
                 checkBluetoothAdapter(viewModel, activity, enableBluetoothLauncher, promptIfAdapterIsDisabled = true)
             }
         }
@@ -126,8 +138,11 @@ fun StartRoute(
 
     StartScreen(
         viewModel = viewModel,
-        onGrantPermissions = { requestRequiredPermissions(activity) },
-        onRecheckPermissions = { checkRequiredPermissions(context, viewModel) },
+        onGrantPermissions = {
+            showMissingPermissionsDialog = false
+            requestRequiredPermissions(activity)
+        },
+        onRecheckPermissions = { checkRequiredPermissions(context, viewModel) { showMissingPermissionsDialog = true } },
         onRecheckBluetooth = { checkBluetoothAdapter(viewModel, activity, enableBluetoothLauncher, promptIfAdapterIsDisabled = true) },
         onRecheckDatabase = { scope.launch(Dispatchers.IO) { checkDatabase(viewModel) } },
         quickStartCollections = quickStartCollections,
@@ -166,6 +181,28 @@ fun StartRoute(
             }
         },
         onEditQuickStartClicked = onNavigateToManageQuickStart,
+    )
+
+    GlasmioAlertDialog(
+        onDismissRequest = { showMissingPermissionsDialog = false },
+        title = stringResource(R.string.missing_permissions_title),
+        message = stringResource(R.string.missing_permissions_text),
+        visible = showMissingPermissionsDialog,
+        buttonLayout = GlasmioAlertButtonLayout.SideBySide,
+        buttons = listOf(
+            GlasmioAlertButtonSpec(
+                label = stringResource(android.R.string.cancel),
+                role = GlasmioAlertButtonRole.Cancel,
+                onClick = { showMissingPermissionsDialog = false },
+            ),
+            GlasmioAlertButtonSpec(
+                label = stringResource(R.string.missing_permissions_grant),
+                onClick = {
+                    showMissingPermissionsDialog = false
+                    requestRequiredPermissions(activity)
+                },
+            ),
+        ),
     )
 }
 
@@ -249,7 +286,11 @@ private fun checkBluetoothAdapter(
     }
 }
 
-private fun checkRequiredPermissions(context: Context, viewModel: StartViewModel) {
+private fun checkRequiredPermissions(
+    context: Context,
+    viewModel: StartViewModel,
+    onMissingPermissions: (() -> Unit)? = null,
+) {
     var allGranted = true
 
     PermissionCheck.getAllRelevantPermissions().forEach { permission ->
@@ -262,25 +303,13 @@ private fun checkRequiredPermissions(context: Context, viewModel: StartViewModel
         }
     }
     viewModel.allPermissionsGranted.value = allGranted
-
-    if (!allGranted) {
-        MaterialAlertDialogBuilder(context)
-            .setTitle(R.string.missing_permissions_title)
-            .setMessage(R.string.missing_permissions_text)
-            .setPositiveButton(R.string.missing_permissions_grant) { _, _ -> requestRequiredPermissions(context as Activity) }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
-    }
+    if (!allGranted) onMissingPermissions?.invoke()
 }
 
 private fun requestRequiredPermissions(activity: Activity) {
     PermissionCheck.requestMissingPermissions(PermissionCheck.getAllRelevantPermissions(), activity)
 }
 
-/**
- * Core migration of `StartFragment`'s content (plan §5/§5a/§5b), plus the Quick Start section
- * (plan §8, T6b).
- */
 @Composable
 fun StartScreen(
     viewModel: StartViewModel,
@@ -302,61 +331,78 @@ fun StartScreen(
     val databaseIsReady by viewModel.databaseIsReady.observeAsState()
     val missingRequirements by viewModel.missingRequirements.observeAsState(mutableListOf())
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        // Clearances keep the first/last card clear of the floating title bar and nav pill.
-        contentPadding = PaddingValues(
-            start = 16.dp,
-            end = 16.dp,
-            top = 16.dp + SpecterTopAppBarClearance,
-            bottom = 16.dp + FloatingNavBarClearance,
-        ),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    // Deliberately not a LazyColumn: the Info page is a fixed summary screen, so everything is
+    // laid out at once and card paddings are tuned to fit one screen without scrolling.
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            // Scroll only exists as a safety valve for the expandable info rows; in the default
+            // state everything fits, so the page does not scroll at all.
+            .verticalScroll(rememberScrollState())
+            .padding(
+                start = 16.dp,
+                end = 16.dp,
+                top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 4.dp,
+                bottom = 12.dp + FloatingNavBarClearance,
+            ),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        Text(
+            text = stringResource(R.string.bottom_nav_start),
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = 4.dp),
+        )
         if (allPermissionsGranted == false) {
-            item { PermissionRationaleCard(onGrantPermissions = onGrantPermissions) }
+            PermissionRationaleCard(onGrantPermissions = onGrantPermissions)
         }
 
-        item {
-            SystemInfoCard(
-                appVersion = appVersion,
-                androidVersion = androidVersion ?: "-",
-                sdkVersion = sdkVersion ?: "-",
-                bluetoothSupport = bluetoothSupport ?: "-",
-                databaseIsReady = databaseIsReady == true,
-                isSeeding = isSeeding == true,
-            )
-        }
+        SystemInfoCard(
+            appVersion = appVersion,
+            androidVersion = androidVersion ?: "-",
+            sdkVersion = sdkVersion ?: "-",
+            bluetoothSupport = bluetoothSupport ?: "-",
+            databaseIsReady = databaseIsReady == true,
+            isSeeding = isSeeding == true,
+        )
 
-        item {
-            QuickStartSection(
-                quickStartCollections = quickStartCollections,
-                onItemClicked = onQuickStartItemClicked,
-                onEditClicked = onEditQuickStartClicked,
-            )
-        }
+        QuickStartSection(
+            quickStartCollections = quickStartCollections,
+            onItemClicked = onQuickStartItemClicked,
+            onEditClicked = onEditQuickStartClicked,
+        )
 
-        item {
-            RequirementsCard(
-                missingRequirements = missingRequirements ?: emptyList(),
-                permissionsStatus = requirementStatus(allPermissionsGranted),
-                bluetoothStatus = requirementStatus(bluetoothAdapterIsReady),
-                databaseStatus = if (isSeeding == true) RequirementStatus.Loading else requirementStatus(databaseIsReady),
-                onRecheckPermissions = onRecheckPermissions,
-                onRecheckBluetooth = onRecheckBluetooth,
-                onRecheckDatabase = onRecheckDatabase,
-            )
-        }
+        RequirementsCard(
+            missingRequirements = missingRequirements ?: emptyList(),
+            permissionsStatus = requirementStatus(allPermissionsGranted),
+            bluetoothStatus = requirementStatus(bluetoothAdapterIsReady),
+            databaseStatus = if (isSeeding == true) RequirementStatus.Loading else requirementStatus(databaseIsReady),
+            onRecheckPermissions = onRecheckPermissions,
+            onRecheckBluetooth = onRecheckBluetooth,
+            onRecheckDatabase = onRecheckDatabase,
+        )
     }
+}
+
+@Composable
+private fun AppGlassCard(
+    modifier: Modifier = Modifier,
+    containerColor: androidx.compose.ui.graphics.Color = LocalGlassColors.current.elevatedBackground,
+    content: @Composable () -> Unit,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = containerColor,
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
+    ) { content() }
 }
 
 @Composable
 private fun PermissionRationaleCard(onGrantPermissions: () -> Unit) {
     val extendedColors = LocalExtendedColors.current
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = extendedColors.warning),
-    ) {
+    AppGlassCard(containerColor = extendedColors.warning) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
@@ -377,9 +423,10 @@ private fun PermissionRationaleCard(onGrantPermissions: () -> Unit) {
                 color = extendedColors.onWarning,
                 modifier = Modifier.padding(top = 8.dp),
             )
-            Button(
+            GlasmioButton(
                 onClick = onGrantPermissions,
                 modifier = Modifier.padding(top = 12.dp),
+                size = GlasmioButtonSize.Medium,
             ) {
                 Text(stringResource(R.string.missing_permissions_grant))
             }
@@ -398,11 +445,11 @@ private fun SystemInfoCard(
 ) {
     val expandedSections = remember { mutableStateMapOf("Device Info" to false, "App Info" to false) }
 
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
+    AppGlassCard {
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Text(
                 text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleMedium,
             )
 
             ExpandableSection(
@@ -436,7 +483,7 @@ private fun ExpandableSection(
 ) {
     val rotation by animateFloatAsState(targetValue = if (expanded) 180f else 0f, label = "chevron")
 
-    Column(modifier = Modifier.padding(top = 8.dp)) {
+    Column(modifier = Modifier.padding(top = 2.dp)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -444,7 +491,7 @@ private fun ExpandableSection(
                 .semantics {
                     stateDescription = if (expanded) "Expanded" else "Collapsed"
                 }
-                .padding(vertical = 8.dp),
+                .padding(vertical = 6.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -480,15 +527,15 @@ private fun QuickStartSection(
     onItemClicked: (AdvertisementSetCollectionEntity) -> Unit,
     onEditClicked: () -> Unit,
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
+    AppGlassCard {
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(text = "Quick Start", style = MaterialTheme.typography.titleMedium)
-                IconButton(onClick = onEditClicked, modifier = Modifier.size(48.dp)) {
+                IconButton(onClick = onEditClicked, modifier = Modifier.size(40.dp)) {
                     Icon(imageVector = Icons.Filled.Edit, contentDescription = "Manage Quick Start")
                 }
             }
@@ -526,8 +573,8 @@ private fun RequirementsCard(
     onRecheckBluetooth: () -> Unit,
     onRecheckDatabase: () -> Unit,
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
+    AppGlassCard {
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Text(text = "Requirements", style = MaterialTheme.typography.titleMedium)
             if (missingRequirements.isNotEmpty()) {
                 Text(
@@ -546,8 +593,8 @@ private fun RequirementsCard(
             }
 
             Column(
-                modifier = Modifier.padding(top = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(top = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 StatusRow(
                     label = "Permissions",
@@ -589,10 +636,25 @@ private fun StatusRow(
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val (background, onColor) = when (status) {
-        RequirementStatus.Ready -> colors.primary to colors.onPrimary
-        RequirementStatus.NotReady -> colors.primaryContainer to colors.onPrimaryContainer
-        RequirementStatus.Loading -> colors.surfaceVariant to colors.onSurfaceVariant
+    val extended = LocalExtendedColors.current
+    // Keep all three states on dark glass: a solid light primary made "OK" rows wash out the
+    // card (and the white label lost contrast). State is carried by the icon tint instead.
+    val (background, onColor, accent) = when (status) {
+        RequirementStatus.Ready -> Triple(
+            lerp(colors.surfaceVariant, extended.success, 0.12f),
+            colors.onSurface,
+            lerp(extended.success, colors.onSurface, 0.35f),
+        )
+        RequirementStatus.NotReady -> Triple(
+            lerp(colors.surfaceVariant, extended.warning, 0.12f),
+            colors.onSurface,
+            lerp(extended.warning, colors.onSurface, 0.35f),
+        )
+        RequirementStatus.Loading -> Triple(
+            colors.surfaceVariant,
+            colors.onSurfaceVariant,
+            colors.onSurfaceVariant,
+        )
     }
     val stateText = when (status) {
         RequirementStatus.Ready -> "OK"
@@ -600,25 +662,27 @@ private fun StatusRow(
         RequirementStatus.Loading -> "Checking"
     }
 
-    Card(
+    Surface(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
             .semantics { contentDescription = "$label: $stateText" },
-        colors = CardDefaults.cardColors(containerColor = background),
-        shape = RoundedCornerShape(12.dp),
+        color = background,
+        shape = RoundedCornerShape(14.dp),
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 14.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
                 painter = painterResource(iconRes),
                 contentDescription = null,
-                tint = onColor,
-                modifier = Modifier.size(28.dp),
+                tint = if (status == RequirementStatus.Loading) onColor else accent,
+                modifier = Modifier.size(24.dp),
             )
             Text(
                 text = label,
@@ -634,7 +698,7 @@ private fun StatusRow(
                 Icon(
                     imageVector = if (status == RequirementStatus.Ready) Icons.Filled.CheckCircle else Icons.Filled.Cancel,
                     contentDescription = null,
-                    tint = onColor,
+                    tint = accent,
                     modifier = Modifier.size(24.dp),
                 )
             }
