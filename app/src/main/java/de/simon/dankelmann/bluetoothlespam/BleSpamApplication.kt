@@ -73,10 +73,17 @@ class BleSpamApplication : Application() {
 
                 val settings = SettingsRepository.getInstance(this)
                 val currentVersion = DatabaseHelpers.BUILT_IN_SEED_VERSION
+                val databaseEmpty = database.advertisementSetDao().getAll().isEmpty()
 
                 when {
                     database.freshlyCreated ->
                         runBlocking { settings.setBuiltInSeedVersion(currentVersion) }
+
+                    databaseEmpty -> {
+                        Log.w("BleSpamApplication", "Database is empty on existing install; running full built-in seed")
+                        DatabaseHelpers.seedAllBuiltInSets()
+                        runBlocking { settings.setBuiltInSeedVersion(currentVersion) }
+                    }
 
                     settings.builtInSeedVersion != currentVersion -> {
                         DatabaseHelpers.syncBuiltInSets()

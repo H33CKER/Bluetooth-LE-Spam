@@ -18,7 +18,9 @@ enum class AdvertisementSetType {
     ADVERTISEMENT_TYPE_EASY_SETUP_WATCH,
     ADVERTISEMENT_TYPE_EASY_SETUP_BUDS,
     ADVERTISEMENT_TYPE_LOVESPOUSE_PLAY,
-    ADVERTISEMENT_TYPE_LOVESPOUSE_STOP
+    ADVERTISEMENT_TYPE_LOVESPOUSE_STOP,
+    ADVERTISEMENT_TYPE_YANDEX,
+    ADVERTISEMENT_TYPE_XIAOMI_QUICK_CONNECT
 }
 
 fun AdvertisementSetType.stringResId(): Int {
@@ -43,5 +45,8 @@ fun AdvertisementSetType.stringResId(): Int {
 
         AdvertisementSetType.ADVERTISEMENT_TYPE_LOVESPOUSE_PLAY -> R.string.ad_set_type_lovespouse_play
         AdvertisementSetType.ADVERTISEMENT_TYPE_LOVESPOUSE_STOP -> R.string.ad_set_type_lovespouse_stop
+
+        AdvertisementSetType.ADVERTISEMENT_TYPE_YANDEX -> R.string.ad_set_type_yandex
+        AdvertisementSetType.ADVERTISEMENT_TYPE_XIAOMI_QUICK_CONNECT -> R.string.ad_set_type_xiaomi_quick_connect
     }
 }

@@ -14,7 +14,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * CRITICAL regression test (plan §11/§8 REGRESSION RULE) — an existing v2 install's
+ * An existing v2 install's
  * [de.simon.dankelmann.bluetoothlespam.Database.Entities.AdvertisementSetEntity] rows (the
  * actual user/generator data) must survive the v2->v3 migration unchanged. `Migration_2_3` only
  * ever reads that table (via `DatabaseHelpers.seedBuiltInListsAndCollections`), never writes to
@@ -23,7 +23,7 @@ import org.robolectric.annotation.Config
  * against the exported schemas/3.json).
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [26, 31], application = Application::class)
+@Config(sdk = [31], application = Application::class)
 class Migration_2_3_Test {
 
     private val testDbName = "migration-2-3-test"

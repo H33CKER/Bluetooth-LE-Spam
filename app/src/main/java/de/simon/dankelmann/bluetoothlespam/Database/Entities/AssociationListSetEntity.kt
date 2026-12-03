@@ -6,7 +6,7 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-/** List<->set join (plan §8 activation) — either side being deleted cleans up the association. */
+/** List<->set join — either side being deleted cleans up the association. */
 @Entity(
     foreignKeys = [
         ForeignKey(

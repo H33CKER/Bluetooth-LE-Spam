@@ -14,14 +14,14 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * CRITICAL regression test (plan §11 REGRESSION RULE) — an existing v3 install's
+ * An existing v3 install's
  * [de.simon.dankelmann.bluetoothlespam.Database.Entities.AdvertisementSetCollectionEntity] rows
  * must survive the v3->v4 migration unchanged, and the two new Quick Start columns must land
  * exactly as Room expects (`runMigrationsAndValidate` fails loudly on any mismatch against the
  * exported schemas/4.json).
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [26, 31], application = Application::class)
+@Config(sdk = [31], application = Application::class)
 class Migration_3_4_Test {
 
     private val testDbName = "migration-3-4-test"

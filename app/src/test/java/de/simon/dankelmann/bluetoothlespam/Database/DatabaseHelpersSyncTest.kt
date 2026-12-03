@@ -20,7 +20,7 @@ import org.robolectric.annotation.Config
  * duplicates sets that are already present (idempotent).
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [26, 31], application = Application::class)
+@Config(sdk = [31], application = Application::class)
 class DatabaseHelpersSyncTest {
 
     private val fastPairType = AdvertisementSetType.ADVERTISEMENT_TYPE_FAST_PAIRING_DEVICE

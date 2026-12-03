@@ -3,7 +3,7 @@ package de.simon.dankelmann.bluetoothlespam.Database
 import de.simon.dankelmann.bluetoothlespam.Enums.AdvertisementSetType
 
 /**
- * The 6 built-in collections (plan §8) — single source of truth for which
+ * The 6 built-in collections — single source of truth for which
  * [AdvertisementSetType]s belong to each, shared by the DB seeding pass
  * ([de.simon.dankelmann.bluetoothlespam.Helpers.DatabaseHelpers]) and the Advertisement
  * Collection screen's cards.
@@ -45,6 +45,14 @@ val builtInCollectionDefinitions: List<BuiltInCollectionDefinition> = listOf(
         types = listOf(AdvertisementSetType.ADVERTISEMENT_TYPE_SWIFT_PAIRING),
     ),
     BuiltInCollectionDefinition(
+        title = "Xiaomi Collection",
+        types = listOf(AdvertisementSetType.ADVERTISEMENT_TYPE_XIAOMI_QUICK_CONNECT),
+    ),
+    BuiltInCollectionDefinition(
+        title = "Yandex Collection",
+        types = listOf(AdvertisementSetType.ADVERTISEMENT_TYPE_YANDEX),
+    ),
+    BuiltInCollectionDefinition(
         title = "Lovespouse Collection",
         types = listOf(
             AdvertisementSetType.ADVERTISEMENT_TYPE_LOVESPOUSE_PLAY,
@@ -66,6 +74,8 @@ val builtInCollectionDefinitions: List<BuiltInCollectionDefinition> = listOf(
             AdvertisementSetType.ADVERTISEMENT_TYPE_EASY_SETUP_WATCH,
             AdvertisementSetType.ADVERTISEMENT_TYPE_EASY_SETUP_BUDS,
             AdvertisementSetType.ADVERTISEMENT_TYPE_SWIFT_PAIRING,
+            AdvertisementSetType.ADVERTISEMENT_TYPE_XIAOMI_QUICK_CONNECT,
+            AdvertisementSetType.ADVERTISEMENT_TYPE_YANDEX,
             AdvertisementSetType.ADVERTISEMENT_TYPE_LOVESPOUSE_PLAY,
             AdvertisementSetType.ADVERTISEMENT_TYPE_LOVESPOUSE_STOP,
         ),

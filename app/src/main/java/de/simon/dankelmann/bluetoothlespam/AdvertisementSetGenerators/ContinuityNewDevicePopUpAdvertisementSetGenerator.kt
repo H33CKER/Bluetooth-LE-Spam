@@ -42,6 +42,14 @@ class ContinuityNewDevicePopUpAdvertisementSetGenerator: IAdvertisementSetGenera
         "1720" to "Beats Studio Pro",
         "1220" to "Beats Fit Pro",
         "1620" to "Beats Studio Buds+",
+        "2420" to "AirPods Pro 2nd Gen USB-C",
+        "2820" to "AirPods 4 ANC",
+        "2920" to "AirPods 4",
+        "2B20" to "AirPods Max USB-C",
+        "2C20" to "Beats Powerbeats Pro 2",
+        "2520" to "Beats Solo 4",
+        "2620" to "Beats Solo Buds",
+        "2F20" to "Powerbeats Fit",
     )
 
     companion object {

@@ -35,7 +35,7 @@ object SettingsKeys {
 }
 
 /**
- * DataStore-backed settings store (plan §2/§11 — theme mode, seed color, dynamic color, blur).
+ * DataStore-backed settings store: theme mode, seed color, dynamic color, blur.
  *
  * `use_legacy_advertising`/advertising-interval/logging settings deliberately stay on
  * `PreferenceManager.getDefaultSharedPreferences` — those are read synchronously on the BLE
@@ -90,7 +90,7 @@ class SettingsRepository private constructor(context: Context) {
     /**
      * Runs once, the first time this DataStore is ever read: if it has no theme_mode/
      * theme_seed_color of its own yet, carries over whatever a pre-upgrade install had in the
-     * classic `PreferenceManager.getDefaultSharedPreferences` file (plan §11 REGRESSION RULE —
+     * classic `PreferenceManager.getDefaultSharedPreferences` file —
      * existing users must not lose these on upgrade). No-op forever after the first real write.
      */
     private suspend fun migrateFromLegacySharedPreferencesIfNeeded(): Preferences {

@@ -44,7 +44,7 @@ class DatabaseHelpers {
          * gain new entries so existing installs re-sync them (see [syncBuiltInSets] /
          * [de.simon.dankelmann.bluetoothlespam.Datastore.SettingsRepository.builtInSeedVersion]).
          */
-        const val BUILT_IN_SEED_VERSION = 1
+        const val BUILT_IN_SEED_VERSION = 3
 
         fun saveAdvertisementSet(advertisementSet: AdvertisementSet,):Int{
 
@@ -311,7 +311,7 @@ class DatabaseHelpers {
         }
 
         /**
-         * Activates the dormant AdvertisementSetList/AdvertisementSetCollection schema (plan §8):
+         * Activates the dormant AdvertisementSetList/AdvertisementSetCollection schema:
          * one real [AdvertisementSetListEntity] per [AdvertisementSetType] (mirroring the 14
          * seeding generators), joined to the sets already saved for that type, then the 6
          * built-in collections ([builtInCollectionDefinitions]) joined to their member lists.
@@ -367,6 +367,31 @@ class DatabaseHelpers {
         }
 
         /**
+         * Full seed of built-in advertisement sets, lists, and collections. Used to recover when
+         * an existing database has no advertisement sets (e.g. seeding was interrupted or data was
+         * lost) but Room's onCreate callback will not fire.
+         */
+        fun seedAllBuiltInSets() {
+            val database = AppDatabase.getInstance()
+            Log.d(_logTag, "Starting full built-in database seed")
+            database.isSeeding = true
+            try {
+                database.runInTransaction {
+                    AppDatabase.builtInAdvertisementSetGenerators.forEach { generator ->
+                        val advertisementSets = generator.getAdvertisementSets(null)
+                        advertisementSets.forEach { advertisementSet ->
+                            saveAdvertisementSet(advertisementSet)
+                        }
+                    }
+                    seedBuiltInListsAndCollections()
+                }
+            } finally {
+                database.isSeeding = false
+            }
+            Log.d(_logTag, "Full built-in database seed complete")
+        }
+
+        /**
          * Additively tops up the built-in advertisement sets on app upgrade (called from
          * `BleSpamApplication` when [de.simon.dankelmann.bluetoothlespam.Datastore.SettingsRepository.builtInSeedVersion]
          * is behind [BUILT_IN_SEED_VERSION]) -- [seedBuiltInListsAndCollections] only ever runs on a
@@ -416,7 +441,7 @@ class DatabaseHelpers {
                 .map { signatureForEntity(it) }.toHashSet()
 
             // Built-in per-type lists are titled "<Type> List" (see seedBuiltInListsAndCollections).
-            val listIdByTitle = database.advertisementSetListDao().getAll().associate { it.title to it.id }
+            val listIdByTitle = database.advertisementSetListDao().getAll().associate { it.title to it.id }.toMutableMap()
             val nextPositionByListId = mutableMapOf<Int, Int>()
 
             var added = 0
@@ -428,13 +453,38 @@ class DatabaseHelpers {
                         if (!knownSignatures.add(signatureForSet(set))) return@forEach
 
                         val listTitle = "${context.getString(set.type.stringResId())} List"
-                        val listId = listIdByTitle[listTitle]
+                        var listId = listIdByTitle[listTitle]
                         if (listId == null) {
-                            // No built-in list for this type (e.g. a type added since the first seed).
-                            // Skip rather than create an orphan set -- a new type is a code change that
-                            // also updates seedBuiltInListsAndCollections.
-                            Log.w(_logTag, "syncBuiltInSets: no built-in list '$listTitle'; skipping new ${set.type.name} set")
-                            return@forEach
+                            listId = database.advertisementSetListDao().insertItem(
+                                AdvertisementSetListEntity(id = 0, title = listTitle),
+                            ).toInt()
+                            listIdByTitle[listTitle] = listId
+
+                            builtInCollectionDefinitions.forEach { definition ->
+                                if (definition.types.contains(set.type)) {
+                                    var collectionEntity = database.advertisementSetCollectionDao()
+                                        .getAll()
+                                        .firstOrNull { it.title == definition.title && !it.isCustom }
+                                    if (collectionEntity == null) {
+                                        val newId = database.advertisementSetCollectionDao().insertItem(
+                                            AdvertisementSetCollectionEntity(id = 0, title = definition.title, isCustom = false),
+                                        ).toInt()
+                                        collectionEntity = AdvertisementSetCollectionEntity(id = newId, title = definition.title, isCustom = false)
+                                    }
+                                    val existing = database.associationCollectionListDao()
+                                        .findByCollectionId(collectionEntity.id)
+                                    if (existing.none { it.advertisementSetListId == listId }) {
+                                        database.associationCollectionListDao().insertItem(
+                                            AssociatonCollectionListEntity(
+                                                id = 0,
+                                                advertisementSetCollectionId = collectionEntity.id,
+                                                advertisementSetListId = listId,
+                                                position = existing.size,
+                                            ),
+                                        )
+                                    }
+                                }
+                            }
                         }
 
                         val position = nextPositionByListId.getOrPut(listId) {
@@ -469,7 +519,7 @@ class DatabaseHelpers {
 
         /**
          * DB row -> domain model, for relaunching a Quick Start item or a Device Selector group
-         * pick (plan §8). Title/list-titles only, no per-set queries -- callers navigate on this
+         * pick. Title/list-titles only, no per-set queries -- callers navigate on this
          * immediately, then load each list's actual sets on a background Thread so the control
          * GUI shows up without waiting on a potentially-many-lists DB fetch.
          */

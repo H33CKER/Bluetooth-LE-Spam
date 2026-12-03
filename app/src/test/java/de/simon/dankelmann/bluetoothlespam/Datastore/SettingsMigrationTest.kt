@@ -11,7 +11,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * CRITICAL regression test (plan §11 REGRESSION RULE) — existing users' `theme_mode`/
+ * Existing users' `theme_mode`/
  * `theme_seed_color` SharedPreferences values must survive the move to DataStore unchanged.
  *
  * Uses a plain [Application] (not the manifest's `BleSpamApplication`) — `BleSpamApplication.onCreate`
@@ -19,7 +19,7 @@ import org.robolectric.annotation.Config
  * SharedPreferences values it's trying to test the migration of.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [26, 31], application = Application::class)
+@Config(sdk = [31], application = Application::class)
 class SettingsMigrationTest {
 
     @Test

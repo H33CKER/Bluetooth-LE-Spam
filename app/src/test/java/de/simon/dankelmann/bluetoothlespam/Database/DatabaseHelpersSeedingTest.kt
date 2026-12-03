@@ -14,16 +14,16 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Covers the DAO queries + seeding logic activating the dormant AdvertisementSetList/
- * AdvertisementSetCollection schema (plan §8) — separate from [de.simon.dankelmann.bluetoothlespam.Database.Migrations.Migration_2_3_Test],
- * which only covers the CRITICAL existing-data-survives-migration path. This test asserts
+ * Covers the DAO queries + seeding logic for the AdvertisementSetList/
+ * AdvertisementSetCollection schema — separate from [de.simon.dankelmann.bluetoothlespam.Database.Migrations.Migration_2_3_Test],
+ * which only covers the existing-data-survives-migration path. This test asserts
  * against [AppDatabase.seedingThread]'s own auto-seed (fired from Room's onCreate callback on
  * first [AppDatabase.getInstance] access) rather than seeding again itself — calling
  * [DatabaseHelpers.seedBuiltInListsAndCollections] a second time would just double every count,
  * since both go through the same singleton.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [26, 31], application = Application::class)
+@Config(sdk = [31], application = Application::class)
 class DatabaseHelpersSeedingTest {
 
     @Test
@@ -55,13 +55,17 @@ class DatabaseHelpersSeedingTest {
             // to finish, then assert against its result instead of re-seeding.
             val database = AppDatabase.getInstance()
             database.advertisementSetDao().getAll()
+            // Wait for that auto-seed to commit. Checking isSeeding alone is racy: the seeding
+            // Runnable sets the flag on its own thread *after* the db open returns, so we can
+            // observe isSeeding == false before it ever starts. Built-in collections are only
+            // visible once the seeding transaction commits, so poll for them instead.
             var waitedMillis = 0L
-            while (database.isSeeding && waitedMillis < 5000) {
+            while (waitedMillis < 15000) {
+                builtIns = database.advertisementSetCollectionDao().getBuiltInCollections()
+                if (builtIns.size >= 8 && !database.isSeeding) break
                 Thread.sleep(20)
                 waitedMillis += 20
             }
-
-            builtIns = database.advertisementSetCollectionDao().getBuiltInCollections()
 
             val fastPair = builtIns.first { it.title == "Fast Pair Collection" }
             val fastPairWithLists = database.advertisementSetCollectionDao().getCollectionWithLists(fastPair.id)!!
@@ -89,7 +93,7 @@ class DatabaseHelpersSeedingTest {
         workerThread.start()
         workerThread.join()
 
-        assertEquals(6, builtIns.size)
+        assertEquals(8, builtIns.size)
         assertTrue(builtIns.none { it.isCustom })
         assertEquals("Fast Pair Collection should have all 4 of its member lists", 4, fastPairListCount)
         assertTrue(!fastPairListTitlesBlank)

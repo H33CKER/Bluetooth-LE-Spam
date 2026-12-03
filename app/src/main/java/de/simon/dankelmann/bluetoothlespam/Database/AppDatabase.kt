@@ -20,6 +20,8 @@ import de.simon.dankelmann.bluetoothlespam.AdvertisementSetGenerators.FastPairPh
 import de.simon.dankelmann.bluetoothlespam.AdvertisementSetGenerators.LovespousePlayAdvertisementSetGenerator
 import de.simon.dankelmann.bluetoothlespam.AdvertisementSetGenerators.LovespouseStopAdvertisementSetGenerator
 import de.simon.dankelmann.bluetoothlespam.AdvertisementSetGenerators.SwiftPairAdvertisementSetGenerator
+import de.simon.dankelmann.bluetoothlespam.AdvertisementSetGenerators.XiaomiQuickConnectAdvertisementSetGenerator
+import de.simon.dankelmann.bluetoothlespam.AdvertisementSetGenerators.YandexAdvertisementSetGenerator
 import de.simon.dankelmann.bluetoothlespam.AppContext.AppContext
 import de.simon.dankelmann.bluetoothlespam.Database.Dao.AdvertiseDataDao
 import de.simon.dankelmann.bluetoothlespam.Database.Dao.AdvertiseDataManufacturerSpecificDataDao
@@ -146,7 +148,10 @@ abstract class AppDatabase : RoomDatabase() {
                 EasySetupBudsAdvertisementSetGenerator(),
 
                 LovespousePlayAdvertisementSetGenerator(),
-                LovespouseStopAdvertisementSetGenerator()
+                LovespouseStopAdvertisementSetGenerator(),
+
+                YandexAdvertisementSetGenerator(),
+                XiaomiQuickConnectAdvertisementSetGenerator()
             )
 
         val seedingThread = Runnable {

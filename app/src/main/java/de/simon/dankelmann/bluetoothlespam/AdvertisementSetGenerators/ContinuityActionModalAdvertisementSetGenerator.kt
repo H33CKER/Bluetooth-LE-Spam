@@ -42,6 +42,9 @@ class  ContinuityActionModalAdvertisementSetGenerator: IAdvertisementSetGenerato
         "24" to "Apple Vision Pro",
         "2F" to "Connect to other Device",
         "21" to "Software Update",
+        "2E" to "Unlock with Apple Watch",
+        "25" to "AirDrop Sidecar",
+        "2C" to "Vision Pro Setup",
     )
 
     companion object {

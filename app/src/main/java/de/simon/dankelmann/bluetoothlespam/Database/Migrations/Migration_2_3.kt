@@ -7,16 +7,17 @@ import de.simon.dankelmann.bluetoothlespam.Database.AppDatabase
 import de.simon.dankelmann.bluetoothlespam.Helpers.DatabaseHelpers
 
 /**
- * Activates the dormant AdvertisementSetList/AdvertisementSetCollection schema (plan §8):
+ * Activates the dormant AdvertisementSetList/AdvertisementSetCollection schema:
  * - `lastUsedAt`/`isCustom` columns for Quick Start + built-in-vs-custom distinction.
  * - Real foreign keys on both join tables (list<->set, collection<->list) — SQLite can't
  *   `ALTER TABLE ADD FOREIGN KEY`, so those two tables are recreated. Both were 100% empty
  *   before this migration (confirmed: no code anywhere ever wrote to them), so the recreation
- *   has no data to preserve for THOSE two tables specifically — the REGRESSION-critical data is
+ *   has no data to preserve for those two tables specifically; existing
+ *   `AdvertisementSetEntity` rows are not modified by this migration —
  *   the existing `AdvertisementSetEntity` rows, which this migration only reads (via
  *   [DatabaseHelpers.seedBuiltInListsAndCollections]), never touches destructively.
  *
- * Delete-cascade policy (plan §8): a collection's own join rows are removed when the collection
+ * Delete-cascade policy: a collection's own join rows are removed when the collection
  * is deleted (CASCADE); a list is never implicitly removed just because a collection referencing
  * it was deleted (NO_ACTION) — lists can be shared across collections (e.g. Kitchen Sink reuses
  * every other built-in collection's lists). List<->set is CASCADE both ways.

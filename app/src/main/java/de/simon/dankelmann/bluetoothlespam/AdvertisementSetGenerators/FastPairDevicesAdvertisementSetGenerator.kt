@@ -2905,6 +2905,14 @@ class FastPairDevicesAdvertisementSetGenerator:IAdvertisementSetGenerator{
         "FF9A44" to "Redmi Buds 5C",
         "FFB35B" to "SRS-XB13",
         "FFE695" to "Buds Play",
+        "DA9B43" to "Pixel Buds Pro 2",
+        "E6B2D4" to "Nothing Ear (3)",
+        "9B4B6A" to "Nothing Ear (a)",
+        "A7C128" to "Samsung Galaxy Buds 3",
+        "B8D241" to "Samsung Galaxy Buds 3 Pro",
+        "C9E352" to "Samsung Galaxy Buds FE",
+        "F1A234" to "OnePlus Buds 3",
+        "D2B345" to "Anker Soundcore Liberty 4 Pro",
         )
 
 

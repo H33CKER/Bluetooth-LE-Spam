@@ -7,7 +7,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 
 /**
- * Collection<->list join (plan §8) — deleting a collection cleans up its own join rows
+ * Collection<->list join — deleting a collection cleans up its own join rows
  * (CASCADE), but deleting a list never cascades into deleting the collections referencing it
  * (NO_ACTION) — a list can be shared by multiple collections (e.g. Kitchen Sink reuses every
  * other built-in collection's lists).

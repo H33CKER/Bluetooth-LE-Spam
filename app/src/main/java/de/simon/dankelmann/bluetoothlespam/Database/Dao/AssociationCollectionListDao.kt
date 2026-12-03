@@ -15,6 +15,9 @@ interface AssociationCollectionListDao {
     @Query("SELECT * FROM associatoncollectionlistentity")
     fun getAll(): List<AssociatonCollectionListEntity>
 
+    @Query("SELECT * FROM associatoncollectionlistentity WHERE advertisementSetCollectionId = :collectionId ORDER BY position")
+    fun findByCollectionId(collectionId: Int): List<AssociatonCollectionListEntity>
+
     @Insert
     fun insertAll(vararg associatonCollectionListEntity: AssociatonCollectionListEntity)
 
