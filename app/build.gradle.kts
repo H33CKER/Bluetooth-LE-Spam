@@ -18,8 +18,8 @@ android {
         applicationId = "h33cker.app"
         minSdk = 31
         targetSdk = compileSdk
-        versionCode = 3
-        versionName = "1.0.9"
+        versionCode = 4
+        versionName = "1.0.10-pre.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

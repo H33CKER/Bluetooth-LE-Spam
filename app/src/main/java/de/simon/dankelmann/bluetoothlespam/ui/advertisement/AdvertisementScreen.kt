@@ -23,11 +23,11 @@ import io.github.neoruaa.glasmio.icons.SfIcon
 import io.github.neoruaa.glasmio.icons.SfSymbol
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import io.github.neoruaa.glasmio.ui.GlasmioIconButton
+import io.github.neoruaa.glasmio.ui.GlasmioTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -335,7 +335,7 @@ private fun SetRow(
                 Text(text = advertisementSetSubtitle(set), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (showEditButton) {
-                IconButton(onClick = onEditClicked) {
+                GlasmioIconButton(onClick = onEditClicked, size = 40.dp) {
                     Icon(imageVector = Icons.Filled.Edit, contentDescription = "Edit device name")
                 }
             }
@@ -371,15 +371,15 @@ private fun RenameSwiftPairDeviceDialog(
             ),
         ),
     ) {
-        OutlinedTextField(
-            value = name,
-            onValueChange = { if (it.length <= maxNameLength) name = it },
-            label = { Text("Device name") },
-            supportingText = { Text("${name.length}/$maxNameLength") },
-            singleLine = true,
-            shape = RoundedCornerShape(14.dp),
-            modifier = Modifier.fillMaxWidth(),
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            GlasmioTextField(
+                value = name,
+                onValueChange = { if (it.length <= maxNameLength) name = it },
+                placeholder = "Device name",
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text("${name.length}/$maxNameLength", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 

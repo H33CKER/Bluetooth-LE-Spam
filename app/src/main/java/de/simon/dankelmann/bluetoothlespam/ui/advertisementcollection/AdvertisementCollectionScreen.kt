@@ -20,7 +20,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Icon
 import io.github.neoruaa.glasmio.ui.GlasmioIconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,19 +47,9 @@ fun AdvertisementCollectionScreen(
     customItems: List<AdvertisementCollectionItem>,
     onAddClicked: () -> Unit,
 ) {
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        floatingActionButton = {
-            Box(modifier = Modifier.padding(bottom = FloatingNavBarClearance)) {
-                GlasmioIconButton(onClick = onAddClicked, size = 56.dp) {
-                    Icon(imageVector = Icons.Filled.Add, contentDescription = "Add group")
-                }
-            }
-        },
-    ) { innerPadding ->
+    Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(innerPadding),
+            modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
@@ -93,6 +82,16 @@ fun AdvertisementCollectionScreen(
                 items(customItems, key = { "custom-${it.title}" }) { item ->
                     AdvertisementCollectionCard(item)
                 }
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 16.dp, bottom = FloatingNavBarClearance + 16.dp),
+        ) {
+            GlasmioIconButton(onClick = onAddClicked, size = 56.dp) {
+                Icon(imageVector = Icons.Filled.Add, contentDescription = "Add group")
             }
         }
     }
