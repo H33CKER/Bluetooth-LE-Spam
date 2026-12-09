@@ -32,13 +32,12 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import io.github.neoruaa.glasmio.icons.SfIcon
 import io.github.neoruaa.glasmio.icons.SfSymbol
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import io.github.neoruaa.glasmio.ui.GlasmioIconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -536,7 +535,7 @@ private fun QuickStartSection(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(text = "Quick Start", style = MaterialTheme.typography.titleMedium)
-                IconButton(onClick = onEditClicked, modifier = Modifier.size(40.dp)) {
+                GlasmioIconButton(onClick = onEditClicked, size = 40.dp) {
                     Icon(imageVector = Icons.Filled.Edit, contentDescription = "Manage Quick Start")
                 }
             }

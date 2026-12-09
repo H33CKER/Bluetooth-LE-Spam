@@ -16,9 +16,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import io.github.neoruaa.glasmio.ui.GlasmioTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -68,17 +67,11 @@ fun GroupEditorScreen(
 
         item {
             AppGlassCard(contentPadding = PaddingValues(16.dp)) {
-                OutlinedTextField(
+                GlasmioTextField(
                     value = groupName,
                     onValueChange = onGroupNameChanged,
-                    label = { Text("Group name") },
-                    shape = RoundedCornerShape(14.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                    ),
+                    placeholder = "Group name",
                     modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
                 )
             }
         }
