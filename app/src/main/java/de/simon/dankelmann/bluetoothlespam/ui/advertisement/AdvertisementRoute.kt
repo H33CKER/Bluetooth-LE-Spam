@@ -179,11 +179,11 @@ fun AdvertisementRoute() {
             highlightCurrentAdvertisementSet(set, AdvertisementState.ADVERTISEMENT_STATE_UNDEFINED)
         },
         onSetCheckedChanged = { set, checked ->
-            set.isChecked = checked
+            (context.applicationContext as BleSpamApplication).queueHandler.setAdvertisementSetChecked(set, checked)
             revision++
         },
         onGroupCheckedChanged = { list, checked ->
-            list.advertisementSets.forEach { it.isChecked = checked }
+            (context.applicationContext as BleSpamApplication).queueHandler.setAdvertisementSetListChecked(list, checked)
             revision++
         },
         allowCustomSwiftPairNames = allowCustomSwiftPairNames,

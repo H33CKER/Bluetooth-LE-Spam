@@ -53,6 +53,16 @@ class AdvertisementSetQueueHandler(
     // Callbacks to listen to queue events
     private var _advertisementQueueHandlerCallbacks:MutableList<IAdvertisementSetQueueHandlerCallback> = mutableListOf()
 
+    // Persists per-set selection across collection reloads/app restarts (selections are not stored in DB).
+    private val _selectionPrefs by lazy {
+        _appContext.getSharedPreferences("ad_selection_prefs", Context.MODE_PRIVATE)
+    }
+    private val _uncheckedIds: MutableSet<Int> by lazy {
+        (_selectionPrefs.getStringSet("unchecked_ids", emptySet()) ?: emptySet())
+            .mapNotNull { it.toIntOrNull() }
+            .toMutableSet()
+    }
+
     private var _active = false
     private var _currentAdvertisementSet: AdvertisementSet? = null
     private var _currentAdvertisementSetListIndex = 0
@@ -96,9 +106,15 @@ class AdvertisementSetQueueHandler(
     }
 
     fun setAdvertisementSetCollection(advertisementSetCollection: AdvertisementSetCollection){
-        if(_advertisementSetCollection != advertisementSetCollection){
+        val sameCollection = _advertisementSetCollection === advertisementSetCollection
+        if(!sameCollection){
             _advertisementSetCollection = advertisementSetCollection
         }
+
+        // Restore selection state (also covers the skeleton-then-fill pattern where the same
+        // collection object is repopulated with fresh sets from the DB before being passed back).
+        // Selections are not stored in the DB, so reloaded sets would otherwise default to checked.
+        applyPersistedSelectionState(_advertisementSetCollection)
 
         // Reset indices
         _currentAdvertisementSet= null
@@ -114,6 +130,37 @@ class AdvertisementSetQueueHandler(
                 Log.e(_logTag, "Failed to call onAdvertisementSetCollectionChanged: ${e.message}")
             }
         }
+    }
+
+    private fun applyPersistedSelectionState(advertisementSetCollection: AdvertisementSetCollection) {
+        if (_uncheckedIds.isEmpty()) return
+        advertisementSetCollection.advertisementSetLists.forEach { list ->
+            list.advertisementSets.forEach { set ->
+                if (_uncheckedIds.contains(set.id)) {
+                    set.isChecked = false
+                }
+            }
+        }
+    }
+
+    private fun persistUncheckedIds() {
+        _selectionPrefs.edit()
+            .putStringSet("unchecked_ids", _uncheckedIds.map { it.toString() }.toSet())
+            .apply()
+    }
+
+    fun setAdvertisementSetChecked(advertisementSet: AdvertisementSet, checked: Boolean) {
+        advertisementSet.isChecked = checked
+        if (checked) _uncheckedIds.remove(advertisementSet.id) else _uncheckedIds.add(advertisementSet.id)
+        persistUncheckedIds()
+    }
+
+    fun setAdvertisementSetListChecked(advertisementSetList: AdvertisementSetList, checked: Boolean) {
+        advertisementSetList.advertisementSets.forEach { set ->
+            set.isChecked = checked
+            if (checked) _uncheckedIds.remove(set.id) else _uncheckedIds.add(set.id)
+        }
+        persistUncheckedIds()
     }
 
     fun getAdvertisementSetCollection(): AdvertisementSetCollection{
