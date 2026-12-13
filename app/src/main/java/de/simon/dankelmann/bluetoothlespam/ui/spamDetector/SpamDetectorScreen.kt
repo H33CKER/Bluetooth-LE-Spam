@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import io.github.neoruaa.glasmio.icons.SfIcon
@@ -45,6 +46,7 @@ import de.simon.dankelmann.bluetoothlespam.ui.theme.AppEmptyState
 import de.simon.dankelmann.bluetoothlespam.ui.theme.AppGlassCard
 import de.simon.dankelmann.bluetoothlespam.ui.theme.FloatingNavBarClearance
 import de.simon.dankelmann.bluetoothlespam.ui.theme.SpecterTopAppBarClearance
+import io.github.neoruaa.glasmio.scaffold.GlasmioPinnedListPage
 import io.github.neoruaa.glasmio.ui.GlasmioIconButton
 import kotlinx.coroutines.delay
 import java.time.Duration
@@ -67,24 +69,18 @@ fun SpamDetectorScreen(
         }
     }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
+    val listState = rememberLazyListState()
+    GlasmioPinnedListPage(
+        title = "Detect",
+        listState = listState,
+        bottomPaddingValues = PaddingValues(
             start = 16.dp,
             end = 16.dp,
-            top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 12.dp,
+            top = 12.dp,
             bottom = FloatingNavBarClearance + 16.dp,
         ),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item {
-            Text(
-                text = "Detect",
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
-            )
-        }
         item {
             HeaderCard(isDetecting = isDetecting, onToggleClicked = onToggleClicked)
         }

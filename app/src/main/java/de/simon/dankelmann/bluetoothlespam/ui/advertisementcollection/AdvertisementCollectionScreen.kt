@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -31,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import de.simon.dankelmann.bluetoothlespam.ui.theme.AppGlassCard
 import de.simon.dankelmann.bluetoothlespam.ui.theme.FloatingNavBarClearance
 import de.simon.dankelmann.bluetoothlespam.ui.theme.SpecterTopAppBarClearance
+import io.github.neoruaa.glasmio.scaffold.GlasmioPinnedListPage
 
 /** UI-only metadata for one collection card. */
 data class AdvertisementCollectionItem(
@@ -47,25 +49,19 @@ fun AdvertisementCollectionScreen(
     customItems: List<AdvertisementCollectionItem>,
     onAddClicked: () -> Unit,
 ) {
+    val listState = rememberLazyListState()
     Box(modifier = Modifier.fillMaxSize()) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
+        GlasmioPinnedListPage(
+            title = "Advertise",
+            listState = listState,
+            bottomPaddingValues = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
-                top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 12.dp,
+                top = 12.dp,
                 bottom = FloatingNavBarClearance + 88.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item {
-                Text(
-                    text = "Advertise",
-                    style = MaterialTheme.typography.headlineLarge,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
-                )
-            }
             items(premadeItems, key = { "premade-${it.title}" }) { item ->
                 AdvertisementCollectionCard(item)
             }

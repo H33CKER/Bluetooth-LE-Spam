@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
@@ -46,6 +47,7 @@ import de.simon.dankelmann.bluetoothlespam.ui.theme.AppEmptyState
 import de.simon.dankelmann.bluetoothlespam.ui.theme.AppGlassCard
 import de.simon.dankelmann.bluetoothlespam.ui.theme.FloatingNavBarClearance
 import io.github.neoruaa.glasmio.core.LocalGlassColors
+import io.github.neoruaa.glasmio.scaffold.GlasmioPinnedListPage
 import io.github.neoruaa.glasmio.ui.GlasmioIconButton
 import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
 import kotlinx.coroutines.delay
@@ -102,23 +104,17 @@ fun PhoneStatsScreen(
         }
     }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
+    val listState = rememberLazyListState()
+    GlasmioPinnedListPage(
+        title = "Nearby",
+        listState = listState,
+        bottomPaddingValues = PaddingValues(
             start = 16.dp, end = 16.dp,
-            top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 12.dp,
+            top = 12.dp,
             bottom = FloatingNavBarClearance + 16.dp,
         ),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item {
-            Text(
-                text = "Nearby",
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
-            )
-        }
         item {
             AppGlassCard(contentPadding = PaddingValues(16.dp)) {
                 Row(

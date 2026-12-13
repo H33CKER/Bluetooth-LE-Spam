@@ -22,9 +22,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import io.github.neoruaa.glasmio.icons.SfIcon
 import io.github.neoruaa.glasmio.icons.SfSymbol
+import io.github.neoruaa.glasmio.scaffold.GlasmioPinnedListPage
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -142,7 +143,7 @@ fun StartRoute(
             showMissingPermissionsDialog = false
             requestRequiredPermissions(activity)
         },
-        onRecheckPermissions = { checkRequiredPermissions(context, viewModel) { showMissingPermissionsDialog = true } },
+        onRecheckPermissions = { requestRequiredPermissions(activity) },
         onRecheckBluetooth = { checkBluetoothAdapter(viewModel, activity, enableBluetoothLauncher, promptIfAdapterIsDisabled = true) },
         onRecheckDatabase = { scope.launch(Dispatchers.IO) { checkDatabase(viewModel) } },
         quickStartCollections = quickStartCollections,
@@ -331,56 +332,46 @@ fun StartScreen(
     val databaseIsReady by viewModel.databaseIsReady.observeAsState()
     val missingRequirements by viewModel.missingRequirements.observeAsState(mutableListOf())
 
-    // Deliberately not a LazyColumn: the Info page is a fixed summary screen, so everything is
-    // laid out at once and card paddings are tuned to fit one screen without scrolling.
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            // Scroll only exists as a safety valve for the expandable info rows; in the default
-            // state everything fits, so the page does not scroll at all.
-            .verticalScroll(rememberScrollState())
-            .padding(
-                start = 16.dp,
-                end = 16.dp,
-                top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 12.dp,
-                bottom = 12.dp + FloatingNavBarClearance,
-            ),
+    val listState = rememberLazyListState()
+    GlasmioPinnedListPage(
+        title = stringResource(R.string.bottom_nav_start),
+        listState = listState,
+        bottomPaddingValues = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = 12.dp,
+            bottom = 12.dp + FloatingNavBarClearance,
+        ),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(
-            text = stringResource(R.string.bottom_nav_start),
-            style = MaterialTheme.typography.headlineLarge,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
-        )
-        if (allPermissionsGranted == false) {
-            PermissionRationaleCard(onGrantPermissions = onGrantPermissions)
+        item {
+            SystemInfoCard(
+                appVersion = appVersion,
+                androidVersion = androidVersion ?: "-",
+                sdkVersion = sdkVersion ?: "-",
+                bluetoothSupport = bluetoothSupport ?: "-",
+                databaseIsReady = databaseIsReady == true,
+                isSeeding = isSeeding == true,
+            )
         }
-
-        SystemInfoCard(
-            appVersion = appVersion,
-            androidVersion = androidVersion ?: "-",
-            sdkVersion = sdkVersion ?: "-",
-            bluetoothSupport = bluetoothSupport ?: "-",
-            databaseIsReady = databaseIsReady == true,
-            isSeeding = isSeeding == true,
-        )
-
-        QuickStartSection(
-            quickStartCollections = quickStartCollections,
-            onItemClicked = onQuickStartItemClicked,
-            onEditClicked = onEditQuickStartClicked,
-        )
-
-        RequirementsCard(
-            missingRequirements = missingRequirements ?: emptyList(),
-            permissionsStatus = requirementStatus(allPermissionsGranted),
-            bluetoothStatus = requirementStatus(bluetoothAdapterIsReady),
-            databaseStatus = if (isSeeding == true) RequirementStatus.Loading else requirementStatus(databaseIsReady),
-            onRecheckPermissions = onRecheckPermissions,
-            onRecheckBluetooth = onRecheckBluetooth,
-            onRecheckDatabase = onRecheckDatabase,
-        )
+        item {
+            QuickStartSection(
+                quickStartCollections = quickStartCollections,
+                onItemClicked = onQuickStartItemClicked,
+                onEditClicked = onEditQuickStartClicked,
+            )
+        }
+        item {
+            RequirementsCard(
+                missingRequirements = missingRequirements ?: emptyList(),
+                permissionsStatus = requirementStatus(allPermissionsGranted),
+                bluetoothStatus = requirementStatus(bluetoothAdapterIsReady),
+                databaseStatus = if (isSeeding == true) RequirementStatus.Loading else requirementStatus(databaseIsReady),
+                onRecheckPermissions = onRecheckPermissions,
+                onRecheckBluetooth = onRecheckBluetooth,
+                onRecheckDatabase = onRecheckDatabase,
+            )
+        }
     }
 }
 
@@ -574,27 +565,11 @@ private fun RequirementsCard(
     onRecheckDatabase: () -> Unit,
 ) {
     AppGlassCard {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-            Text(text = "Requirements", style = MaterialTheme.typography.titleMedium)
-            if (missingRequirements.isNotEmpty()) {
-                Text(
-                    text = "Missing Requirements:",
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-                missingRequirements.forEach { requirement ->
-                    Text(
-                        text = requirement,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = LocalExtendedColors.current.warning,
-                        modifier = Modifier.padding(top = 2.dp),
-                    )
-                }
-            }
-
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Text(text = "Requirements", style = MaterialTheme.typography.titleSmall)
             Column(
-                modifier = Modifier.padding(top = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.padding(top = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 StatusRow(
                     label = "Permissions",
@@ -603,7 +578,7 @@ private fun RequirementsCard(
                     onClick = onRecheckPermissions,
                 )
                 StatusRow(
-                    label = "Bluetooth Adapter",
+                    label = "Bluetooth",
                     iconRes = R.drawable.bluetooth,
                     status = bluetoothStatus,
                     onClick = onRecheckBluetooth,
@@ -643,12 +618,12 @@ private fun StatusRow(
         RequirementStatus.Ready -> Triple(
             lerp(colors.surfaceVariant, extended.success, 0.12f),
             colors.onSurface,
-            lerp(extended.success, colors.onSurface, 0.35f),
+            extended.success,
         )
         RequirementStatus.NotReady -> Triple(
-            lerp(colors.surfaceVariant, extended.warning, 0.12f),
+            lerp(colors.surfaceVariant, colors.error, 0.12f),
             colors.onSurface,
-            lerp(extended.warning, colors.onSurface, 0.35f),
+            colors.error,
         )
         RequirementStatus.Loading -> Triple(
             colors.surfaceVariant,
@@ -658,7 +633,7 @@ private fun StatusRow(
     }
     val stateText = when (status) {
         RequirementStatus.Ready -> "OK"
-        RequirementStatus.NotReady -> "Needs attention"
+        RequirementStatus.NotReady -> "Not met"
         RequirementStatus.Loading -> "Checking"
     }
 
@@ -668,38 +643,38 @@ private fun StatusRow(
             .fillMaxWidth()
             .semantics { contentDescription = "$label: $stateText" },
         color = background,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 11.dp),
+                .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
                 painter = painterResource(iconRes),
                 contentDescription = null,
                 tint = if (status == RequirementStatus.Loading) onColor else accent,
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(20.dp),
             )
             Text(
                 text = label,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.bodyMedium,
                 color = onColor,
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = 16.dp),
+                    .padding(start = 10.dp),
             )
             if (status == RequirementStatus.Loading) {
-                CircularProgressIndicator(color = onColor, strokeWidth = 2.5.dp, modifier = Modifier.size(20.dp))
+                CircularProgressIndicator(color = onColor, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
             } else {
                 Icon(
                     imageVector = if (status == RequirementStatus.Ready) Icons.Filled.CheckCircle else Icons.Filled.Close,
                     contentDescription = null,
                     tint = accent,
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(20.dp),
                 )
             }
         }
