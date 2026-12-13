@@ -44,6 +44,8 @@ fun SpamDetectorRoute() {
             }
 
             override fun onFlipperListUpdated() {
+                val scanService = (context.applicationContext as BleSpamApplication).scanService
+                if (!scanService.hasConsumer(ScanConsumers.SPAM_DETECTOR)) return
                 updateFlipperDevicesListView(context, flipperDevices)
             }
 
@@ -52,6 +54,8 @@ fun SpamDetectorRoute() {
             }
 
             override fun onSpamResultPackageListUpdated() {
+                val scanService = (context.applicationContext as BleSpamApplication).scanService
+                if (!scanService.hasConsumer(ScanConsumers.SPAM_DETECTOR)) return
                 updateSpamPackageListView(context, spamPackages)
             }
         }

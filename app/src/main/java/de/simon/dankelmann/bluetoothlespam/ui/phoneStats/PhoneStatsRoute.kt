@@ -76,6 +76,8 @@ fun PhoneStatsRoute() {
     val callback = remember {
         object : IBluetoothLeScanCallback {
             override fun onScanResult(scanResult: ScanResult) {
+                val scanService = (context.applicationContext as BleSpamApplication).scanService
+                if (!scanService.hasConsumer(ScanConsumers.PHONE_STATS)) return
                 val parsed = try {
                     BluetoothLeScanResult.parseFromScanResult(context, scanResult)
                 } catch (t: Throwable) {
@@ -87,10 +89,7 @@ fun PhoneStatsRoute() {
                 if (parsed.deviceName.isNotBlank()) {
                     nameCache[key] = parsed.deviceName
                 }
-                val scanService = (context.applicationContext as BleSpamApplication).scanService
-                if (scanService.hasConsumer(ScanConsumers.PHONE_STATS)) {
-                    isScanning.value = true
-                }
+                isScanning.value = true
 
                 val apple = parsed.appleNearbyInfo
                 val proximity = parsed.appleProximityInfo
