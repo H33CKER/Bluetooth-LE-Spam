@@ -13,13 +13,11 @@ import android.graphics.Color
 import android.os.Binder
 import android.os.Build
 import android.os.IBinder
-import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import de.simon.dankelmann.bluetoothlespam.BleSpamApplication
 import de.simon.dankelmann.bluetoothlespam.Enums.AdvertisementError
 import de.simon.dankelmann.bluetoothlespam.Enums.AdvertisementState
-import de.simon.dankelmann.bluetoothlespam.Enums.getDrawableId
 import de.simon.dankelmann.bluetoothlespam.Enums.stringResId
 import de.simon.dankelmann.bluetoothlespam.Interfaces.Callbacks.IAdvertisementServiceCallback
 import de.simon.dankelmann.bluetoothlespam.Interfaces.Callbacks.IAdvertisementSetQueueHandlerCallback
@@ -101,14 +99,10 @@ class AdvertisementForegroundService: IAdvertisementServiceCallback, IAdvertisem
     }
 
     private fun createNotification(advertisementSet: AdvertisementSet?): Notification {
-
         val targetIntent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra(MainActivity.EXTRA_DESTINATION, SpecterDestinations.ADVERTISEMENT)
         }
-        // requestCode distinct from BluetoothLeScanForegroundService's — PendingIntent equality
-        // ignores extras, so a shared requestCode would let one service's notification tap
-        // silently start pointing at the other's destination once both had fired.
         val pendingIntentTargeted = PendingIntent.getActivity(
             this,
             REQUEST_CODE_OPEN_APP,
@@ -116,131 +110,39 @@ class AdvertisementForegroundService: IAdvertisementServiceCallback, IAdvertisem
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-        // Custom Layout
-        val notificationView = RemoteViews(packageName, R.layout.advertisement_foreground_service_notification)
-
         val app = applicationContext as BleSpamApplication
-        val toggleImageSrc = when (app.queueHandler.isActive()) {
-            true -> R.drawable.pause
-            false -> R.drawable.play_arrow
-        }
+        val isActive = app.queueHandler.isActive()
+        val toggleLabel = if (isActive) "Pause" else "Resume"
+        val toggleIcon = if (isActive) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play
+        val typeText = advertisementSet?.type?.let { getString(it.stringResId()) } ?: ""
 
-        // Views for Custom Layout
-        notificationView.setTextViewText(
-            R.id.advertisementForegroundServiceNotificationTitleTextView,
-            advertisementSet?.title ?: ""
-        )
-        advertisementSet?.type?.stringResId()?.let { resId ->
-            notificationView.setTextViewText(
-                R.id.advertisementForegroundServiceNotificationSubTitleTextView,
-                getString(resId)
-            )
-        }
-        notificationView.setImageViewResource(
-            R.id.advertisementForegroundServiceNotificationTargetImageView,
-            advertisementSet?.target?.getDrawableId() ?: R.drawable.bluetooth
-        )
-
-        notificationView.setImageViewResource(
-            R.id.advertisementForegroundServiceNotificationToggleImageView,
-            toggleImageSrc
-        )
-
-        val targetIconColor = resources.getColor(R.color.tint_target_icon, theme)
-        val buttonActiveColor = resources.getColor(R.color.tint_button_active, theme)
-        val buttonInActiveColor = resources.getColor(R.color.tint_button_inactive, theme)
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            notificationView.setColorInt(
-                R.id.advertisementForegroundServiceNotificationTargetImageView,
-                "setColorFilter",
-                targetIconColor,
-                targetIconColor
-            )
-            notificationView.setColorInt(
-                R.id.advertisementForegroundServiceNotificationToggleImageView,
-                "setColorFilter",
-                buttonActiveColor,
-                buttonActiveColor
-            )
-            notificationView.setColorInt(
-                R.id.advertisementForegroundServiceNotificationStopImageView,
-                "setColorFilter",
-                buttonActiveColor,
-                buttonActiveColor
-            )
-        } else {
-            notificationView.setInt(
-                R.id.advertisementForegroundServiceNotificationTargetImageView,
-                "setColorFilter",
-                targetIconColor
-            )
-            notificationView.setInt(
-                R.id.advertisementForegroundServiceNotificationStopImageView,
-                "setColorFilter",
-                buttonActiveColor
-            )
-            notificationView.setInt(
-                R.id.advertisementForegroundServiceNotificationToggleImageView,
-                "setColorFilter",
-                buttonActiveColor
-            )
-        }
-
-        if (advertisementSet != null) {
-            val titleColorRes = when (advertisementSet.advertisementState) {
-                AdvertisementState.ADVERTISEMENT_STATE_FAILED -> R.color.log_error
-                else -> R.color.color_title
-            }
-            notificationView.setTextColor(
-                R.id.advertisementForegroundServiceNotificationTitleTextView,
-                resources.getColor(titleColorRes, theme)
-            )
-        }
-
-        // Listeners for Custom Layout
         val toggleIntent = Intent(this, ToggleButtonListener::class.java)
-        val pendingToggleSwitchIntent = PendingIntent.getBroadcast(
-            this,
-            0,
-            toggleIntent,
-            PendingIntent.FLAG_MUTABLE
-        )
-
-        notificationView.setOnClickPendingIntent(
-            R.id.advertisementForegroundServiceNotificationToggleImageView,
-            pendingToggleSwitchIntent
-        )
-
+        val pendingToggleIntent = PendingIntent.getBroadcast(this, 1001, toggleIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val stopIntent = Intent(this, StopButtonListener::class.java)
-        val pendingStopSwitchIntent = PendingIntent.getBroadcast(
-            this,
-            0,
-            stopIntent,
-            PendingIntent.FLAG_MUTABLE
-        )
+        val pendingStopIntent = PendingIntent.getBroadcast(this, 1002, stopIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
-        notificationView.setOnClickPendingIntent(
-            R.id.advertisementForegroundServiceNotificationStopImageView,
-            pendingStopSwitchIntent
-        )
+        val contentTitle = advertisementSet?.title?.takeIf { it.isNotBlank() } ?: getString(R.string.app_name)
+        val contentText = if (typeText.isNotBlank()) typeText else getString(R.string.app_name)
 
-        val appName = getString(R.string.app_name)
-        val contentText = advertisementSet?.title ?: appName
-
-        return NotificationCompat.Builder(this, _channelId)
-            .setContentTitle(appName)
+        val builder = NotificationCompat.Builder(this, _channelId)
+            .setContentTitle(contentTitle)
             .setContentText(contentText)
             .setSmallIcon(R.drawable.bluetooth)
             .setContentIntent(pendingIntentTargeted)
-            .setStyle(NotificationCompat.DecoratedCustomViewStyle())
-            .setChannelId(_channelId)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .setCustomBigContentView(notificationView)
-            .setCustomContentView(notificationView)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setForegroundServiceBehavior(FOREGROUND_SERVICE_IMMEDIATE)
-            .build()
+            .addAction(toggleIcon, toggleLabel, pendingToggleIntent)
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Stop", pendingStopIntent)
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            builder.setStyle(NotificationCompat.BigTextStyle().bigText(contentText))
+        } else {
+            builder.setStyle(NotificationCompat.BigTextStyle().bigText(contentText))
+        }
+        return builder.build()
     }
 
     private fun updateNotification(advertisementSet: AdvertisementSet?) {
