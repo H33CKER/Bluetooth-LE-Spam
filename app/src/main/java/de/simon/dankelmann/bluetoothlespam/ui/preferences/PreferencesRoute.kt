@@ -27,7 +27,10 @@ import de.simon.dankelmann.bluetoothlespam.R
 import de.simon.dankelmann.bluetoothlespam.ui.theme.ThemeModeOption
 
 @Composable
-fun PreferencesRoute(onTxPowerClicked: () -> Unit) {
+fun PreferencesRoute(
+    onTxPowerClicked: () -> Unit,
+    onCheckForUpdates: () -> Unit = {}
+) {
     val context = LocalContext.current
     val activity = context as FragmentActivity
 
@@ -112,6 +115,7 @@ fun PreferencesRoute(onTxPowerClicked: () -> Unit) {
                 loggingEnabled = false
             }
         },
+        onCheckForUpdates = onCheckForUpdates,
     )
 }
 

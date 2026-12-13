@@ -54,6 +54,8 @@ import de.simon.dankelmann.bluetoothlespam.Datastore.SettingsRepository
 import de.simon.dankelmann.bluetoothlespam.Helpers.LogFileManager
 import de.simon.dankelmann.bluetoothlespam.Helpers.QueueHandlerHelpers
 import de.simon.dankelmann.bluetoothlespam.Helpers.ThemeManager
+import de.simon.dankelmann.bluetoothlespam.Helpers.UpdateHelper
+import de.simon.dankelmann.bluetoothlespam.Helpers.UpdateInfo
 import de.simon.dankelmann.bluetoothlespam.Navigation.SpecterDestinations
 import de.simon.dankelmann.bluetoothlespam.Services.BluetoothLeScanForegroundService
 import de.simon.dankelmann.bluetoothlespam.ui.advertisement.AdvertisementRoute
@@ -83,6 +85,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import android.widget.Toast
+
 
 
 class MainActivity : AppCompatActivity() {
@@ -197,6 +202,10 @@ class MainActivity : AppCompatActivity() {
                 val pagerState = rememberPagerState(pageCount = { floatingNavDestinations.size })
                 val coroutineScope = rememberCoroutineScope()
                 var showTxPowerDialog by remember { mutableStateOf(false) }
+                var showUpdateDialog by remember { mutableStateOf(false) }
+                var updateInfoState by remember { mutableStateOf<UpdateInfo?>(null) }
+                var showNoUpdateDialog by remember { mutableStateOf(false) }
+                var isDownloadingUpdate by remember { mutableStateOf(false) }
 
                 LaunchedEffect(pendingDeepLinkDestination) {
                     pendingDeepLinkDestination?.let { destination ->
@@ -208,6 +217,23 @@ class MainActivity : AppCompatActivity() {
                             navController.navigate(destination)
                         }
                         pendingDeepLinkDestination = null
+                    }
+                }
+
+                // Check for updates on startup
+                LaunchedEffect(Unit) {
+                    kotlinx.coroutines.delay(1500) // small delay so UI loads first
+                    coroutineScope.launch(Dispatchers.IO) {
+                        val info = UpdateHelper.fetchLatestRelease()
+                        if (info != null) {
+                            val current = UpdateHelper.getCurrentVersionName(this@MainActivity)
+                            if (UpdateHelper.isNewerVersion(info.latestVersion, current)) {
+                                withContext(Dispatchers.Main) {
+                                    updateInfoState = info
+                                    showUpdateDialog = true
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -249,7 +275,27 @@ class MainActivity : AppCompatActivity() {
                                         )
                                         SpecterDestinations.SPAM_DETECTOR -> SpamDetectorRoute()
                                         SpecterDestinations.PHONE_STATS -> de.simon.dankelmann.bluetoothlespam.ui.phoneStats.PhoneStatsRoute()
-                                        SpecterDestinations.PREFERENCES -> PreferencesRoute(onTxPowerClicked = { showTxPowerDialog = true })
+                                        SpecterDestinations.PREFERENCES -> PreferencesRoute(
+                                            onTxPowerClicked = { showTxPowerDialog = true },
+                                            onCheckForUpdates = {
+                                                coroutineScope.launch(Dispatchers.IO) {
+                                                    val info = UpdateHelper.fetchLatestRelease()
+                                                    withContext(Dispatchers.Main) {
+                                                        if (info == null) {
+                                                            showNoUpdateDialog = true
+                                                        } else {
+                                                            val current = UpdateHelper.getCurrentVersionName(this@MainActivity)
+                                                            if (UpdateHelper.isNewerVersion(info.latestVersion, current)) {
+                                                                updateInfoState = info
+                                                                showUpdateDialog = true
+                                                            } else {
+                                                                showNoUpdateDialog = true
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        )
                                     }
                                 }
                             }
@@ -363,6 +409,63 @@ class MainActivity : AppCompatActivity() {
                                 onLevelChanged = { selectedTxPower = it },
                             )
                         }
+                    }
+
+                    // Update available dialog
+                    val updateInfoForDialog = updateInfoState
+                    if (showUpdateDialog && updateInfoForDialog != null) {
+                        val info = updateInfoForDialog
+                        val currentVer = UpdateHelper.getCurrentVersionName(this@MainActivity)
+                        GlasmioAlertDialog(
+                            onDismissRequest = { if (!isDownloadingUpdate) showUpdateDialog = false },
+                            title = "Update available",
+                            message = "A new version (${info.latestVersion}) is available. You are on $currentVer.\n\n${info.releaseName ?: ""}",
+                            visible = showUpdateDialog,
+                            buttonLayout = GlasmioAlertButtonLayout.SideBySide,
+                            buttons = listOf(
+                                GlasmioAlertButtonSpec(
+                                    label = if (isDownloadingUpdate) "Downloading..." else "Dismiss",
+                                    role = GlasmioAlertButtonRole.Cancel,
+                                    onClick = { if (!isDownloadingUpdate) showUpdateDialog = false },
+                                ),
+                                GlasmioAlertButtonSpec(
+                                    label = if (isDownloadingUpdate) "Please wait" else "Update",
+                                    onClick = {
+                                        if (!isDownloadingUpdate) {
+                                            isDownloadingUpdate = true
+                                            coroutineScope.launch(Dispatchers.IO) {
+                                                val apkFile = UpdateHelper.downloadApk(this@MainActivity, info.apkDownloadUrl)
+                                                withContext(Dispatchers.Main) {
+                                                    isDownloadingUpdate = false
+                                                    if (apkFile != null) {
+                                                        showUpdateDialog = false
+                                                        UpdateHelper.installApk(this@MainActivity, apkFile)
+                                                    } else {
+                                                        Toast.makeText(this@MainActivity, "Download failed. Try again later.", Toast.LENGTH_LONG).show()
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    },
+                                ),
+                            ),
+                        )
+                    }
+
+                    // No update dialog
+                    if (showNoUpdateDialog) {
+                        GlasmioAlertDialog(
+                            onDismissRequest = { showNoUpdateDialog = false },
+                            title = "No updates",
+                            message = "You are using the latest version (${UpdateHelper.getCurrentVersionName(this@MainActivity)}).",
+                            visible = showNoUpdateDialog,
+                            buttons = listOf(
+                                GlasmioAlertButtonSpec(
+                                    label = "OK",
+                                    onClick = { showNoUpdateDialog = false },
+                                ),
+                            ),
+                        )
                     }
                 }
                 }

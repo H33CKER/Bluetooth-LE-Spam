@@ -3,13 +3,10 @@ package de.simon.dankelmann.bluetoothlespam.ui.preferences
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,6 +19,7 @@ import de.simon.dankelmann.bluetoothlespam.R
 import de.simon.dankelmann.bluetoothlespam.ui.theme.FloatingNavBarClearance
 import de.simon.dankelmann.bluetoothlespam.ui.theme.ThemeModeOption
 import de.simon.dankelmann.bluetoothlespam.ui.theme.ThemeModePicker
+import io.github.neoruaa.glasmio.scaffold.GlasmioPinnedListPage
 import io.github.neoruaa.glasmio.preference.GlasmioEditTextPreference
 import io.github.neoruaa.glasmio.preference.GlasmioPreferenceEntry
 import io.github.neoruaa.glasmio.preference.GlasmioPreferenceGroupTitle
@@ -43,25 +41,20 @@ fun PreferencesScreen(
     onSpamDetectionBackgroundEnabledChanged: (Boolean) -> Unit,
     loggingEnabled: Boolean,
     onLoggingEnabledChanged: (Boolean) -> Unit,
+    onCheckForUpdates: () -> Unit = {},
 ) {
-    LazyColumn(
-        modifier = Modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(
+    val listState = rememberLazyListState()
+    GlasmioPinnedListPage(
+        title = "Settings",
+        listState = listState,
+        bottomPaddingValues = PaddingValues(
             start = 16.dp,
             end = 16.dp,
-            top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 12.dp,
+            top = 12.dp,
             bottom = FloatingNavBarClearance + 16.dp,
         ),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        item {
-            Text(
-                text = "Settings",
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
-            )
-        }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 GlasmioPreferenceGroupTitle("Appearance")
@@ -148,6 +141,20 @@ fun PreferencesScreen(
                         icon = { Icon(painterResource(R.drawable.ic_settings_logging), contentDescription = null, modifier = Modifier.size(24.dp)) },
                         checked = loggingEnabled,
                         onCheckedChange = onLoggingEnabledChanged,
+                        showTopSeparator = false,
+                    )
+                }
+            }
+        }
+
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                GlasmioPreferenceGroupTitle("About")
+                GlasmioGroupedList {
+                    GlasmioPreferenceEntry(
+                        title = { Text("Check for updates") },
+                        description = "Look for a newer version on GitHub",
+                        onClick = onCheckForUpdates,
                         showTopSeparator = false,
                     )
                 }
