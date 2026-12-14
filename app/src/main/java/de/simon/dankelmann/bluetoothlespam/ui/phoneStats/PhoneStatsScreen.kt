@@ -110,7 +110,7 @@ fun PhoneStatsScreen(
         listState = listState,
         bottomPaddingValues = PaddingValues(
             start = 16.dp, end = 16.dp,
-            top = 12.dp,
+            top = 0.dp,
             bottom = FloatingNavBarClearance + 16.dp,
         ),
         verticalArrangement = Arrangement.spacedBy(12.dp),
