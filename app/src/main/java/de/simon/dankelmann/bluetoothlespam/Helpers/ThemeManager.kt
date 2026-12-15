@@ -1,6 +1,7 @@
 package de.simon.dankelmann.bluetoothlespam.Helpers
 
 import android.content.Context
+import android.content.res.Configuration
 import androidx.appcompat.app.AppCompatDelegate
 import de.simon.dankelmann.bluetoothlespam.Datastore.SettingsKeys
 import de.simon.dankelmann.bluetoothlespam.Datastore.SettingsRepository
@@ -44,13 +45,28 @@ class ThemeManager private constructor() {
         applyThemeMode(getTheme(context))
     }
 
-    private fun applyThemeMode(themeMode: String) {
-        val mode = when (themeMode) {
+    private fun nightModeFor(themeMode: String): Int {
+        return when (themeMode) {
             THEME_MODE_LIGHT -> AppCompatDelegate.MODE_NIGHT_NO
             THEME_MODE_DARK, THEME_MODE_OLED -> AppCompatDelegate.MODE_NIGHT_YES
             else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
         }
-        AppCompatDelegate.setDefaultNightMode(mode)
+    }
+
+    private fun isNightActive(context: Context): Boolean {
+        return (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+    }
+
+    private fun resolvesToNight(context: Context, themeMode: String): Boolean {
+        return when (nightModeFor(themeMode)) {
+            AppCompatDelegate.MODE_NIGHT_YES -> true
+            AppCompatDelegate.MODE_NIGHT_NO -> false
+            else -> isNightActive(context)
+        }
+    }
+
+    private fun applyThemeMode(themeMode: String) {
+        AppCompatDelegate.setDefaultNightMode(nightModeFor(themeMode))
     }
 
     fun isOledActive(context: Context): Boolean {
@@ -58,10 +74,20 @@ class ThemeManager private constructor() {
     }
 
     fun setTheme(context: Context, themeMode: String) {
+        val currentTheme = getTheme(context)
+        if (currentTheme == themeMode) return
+
+        val currentResolvesDark = resolvesToNight(context, currentTheme)
+        val newResolvesDark = resolvesToNight(context, themeMode)
+        val oledChanged = (currentTheme == THEME_MODE_OLED) != (themeMode == THEME_MODE_OLED)
+
         SettingsRepository.getInstance(context).setThemeModeAsync(themeMode)
-        // Apply the new mode directly rather than re-reading — the DataStore write above is
-        // async, so a read-back here could still observe the pre-write value.
-        applyThemeMode(themeMode)
+
+        // Avoid unnecessary activity/UI refresh when the effective appearance stays the same
+        // (e.g. Auto already resolves to Light and user picks Light, or Light -> Auto while system is Light).
+        if (currentResolvesDark != newResolvesDark || oledChanged) {
+            applyThemeMode(themeMode)
+        }
     }
 
     fun getTheme(context: Context): String {
