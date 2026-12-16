@@ -73,6 +73,7 @@ fun SpamDetectorScreen(
     GlasmioPinnedListPage(
         title = "Detect",
         listState = listState,
+        showScrollBar = false,
         bottomPaddingValues = PaddingValues(
             start = 16.dp,
             end = 16.dp,

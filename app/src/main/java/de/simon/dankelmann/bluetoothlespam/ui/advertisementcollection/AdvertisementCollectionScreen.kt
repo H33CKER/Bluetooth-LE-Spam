@@ -54,6 +54,7 @@ fun AdvertisementCollectionScreen(
         GlasmioPinnedListPage(
             title = "Advertise",
             listState = listState,
+            showScrollBar = false,
             bottomPaddingValues = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,

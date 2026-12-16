@@ -108,6 +108,7 @@ fun PhoneStatsScreen(
     GlasmioPinnedListPage(
         title = "Nearby",
         listState = listState,
+        showScrollBar = false,
         bottomPaddingValues = PaddingValues(
             start = 16.dp, end = 16.dp,
             top = 0.dp,

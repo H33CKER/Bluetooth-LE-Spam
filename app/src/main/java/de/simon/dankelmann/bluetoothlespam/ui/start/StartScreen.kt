@@ -336,6 +336,7 @@ fun StartScreen(
     GlasmioPinnedListPage(
         title = stringResource(R.string.bottom_nav_start),
         listState = listState,
+        showScrollBar = false,
         bottomPaddingValues = PaddingValues(
             start = 16.dp,
             end = 16.dp,

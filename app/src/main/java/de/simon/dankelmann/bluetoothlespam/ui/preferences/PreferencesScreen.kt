@@ -47,6 +47,7 @@ fun PreferencesScreen(
     GlasmioPinnedListPage(
         title = "Settings",
         listState = listState,
+        showScrollBar = false,
         bottomPaddingValues = PaddingValues(
             start = 16.dp,
             end = 16.dp,
