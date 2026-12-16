@@ -19,7 +19,7 @@ activityCompose = "1.10.1"
 haze = "1.6.4"
 materialKolor = "5.0.0"
 robolectric = "4.15.1"
-glasmio = "0.1.6"
+glasmio = "0.1.7"
 
 [plugins]
 agp-app = { id = "com.android.application", version.ref = "agp" }
